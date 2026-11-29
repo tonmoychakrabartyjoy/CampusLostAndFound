@@ -1,0 +1,114 @@
+<?php
+if (!isset($data)) {
+    require_once __DIR__ . '/../../model/student/DashboardModel.php';
+    $data = getDashboardData();
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <title>User Dashboard - Campus Lost and Found</title>
+        <link rel="stylesheet" href="../../view/student/assets/dashboard.css">
+    </head>
+    <body>
+        <header>
+            <div id="header_text">
+                <h1>Campus Lost &amp; Found</h1>
+                <p>AIUB</p>
+            </div>
+
+            <form action="../../controller/student/dashboardController.php" method="get" onsubmit="return handleDashboardSearch(event)">
+                <label for="search">Search</label>
+                <input type="text" id="search" name="q" placeholder="Search lost item, bag, pen .....">
+                <button id="submit" type="submit">Submit</button>
+            </form>
+
+            <nav id="header_navigation">
+                <ul>
+                    <li><a href="#">Notifications(<?php echo $data['notificationCount']; ?>)</a></li>
+                    <li><a href="profile.php"><?php echo $data['userName']; ?> (<?php echo $data['userRole']; ?>)</a></li>
+                    <li><a href="../login.php">Logout</a></li>
+                </ul>
+            </nav>
+        </header>
+        <div>
+            <aside>
+                <nav id="aside_nevigation">
+                    <h1>Portal Nevigation</h1>
+                    <ul>
+                        <li><a href="../../controller/student/dashboardController.php">Dashboard</a></li>
+                        <li><a href="../../controller/student/itemsBrowseController.php">Browse Listing</a></li>
+                        <li><a href="../../controller/student/reportLostController.php">Report Lost Property</a></li>
+                        <li><a href="../../controller/student/reportFoundController.php">Report Found Property</a></li>
+                        <li><a href="../../controller/student/reportHistoryController.php">My Reports and Claims</a></li>
+                        <li><a href="../../controller/student/profileController.php">Profile &amp; Settings</a></li>
+                    </ul>
+                </nav>
+                <div id="aside_ex_text">
+                    <h4>Campus Security Desk</h4>
+                    <p>Location: Ground Floor, Building D <br> Helpline: +880 155******8 </p>
+                </div>
+            </aside>
+            <main id="main_body">
+                <div id="welcome_text">
+                    <h1>Welcome Back, <?php echo $data['userName']; ?></h1>
+                    <p>Manage your reported lost properties, track submitted claims, and read campus recovery alerts.</p>
+                </div>
+                <div id="Activity_Overview">
+                    <div id="active_lost_reports">
+                        <h2>Active Lost Reports</h2>
+                        <h1><?php echo $data['stats']['activeLost']; ?></h1>
+                        <p>Items Wating for identification</p>
+                        <a href="#">View Active Reports.....</a>
+                    </div>
+
+                    <div id="found_items_reports">
+                        <h2>Found Items Reported</h2>
+                        <h1><?php echo $data['stats']['foundItems']; ?></h1>
+                        <p>Reported by you for safekeeping</p>
+                        <a href="#">View Found Posts.....</a>
+                    </div>
+
+                    <div id="pending_claims">
+                        <h2>Pending Claims</h2>
+                        <h1><?php echo $data['stats']['pendingClaims']; ?></h1>
+                        <p>Under Security Officer review</p>
+                        <a href="#">Track Claims processes.....</a>
+                    </div>
+
+                    <div id="items_recovered">
+                        <h2>Items Recovered</h2>
+                        <h1><?php echo $data['stats']['itemsRecovered']; ?></h1>
+                        <p>Handed over and resolved</p>
+                        <a href="#">View Resolved.....</a>
+                    </div>
+                </div>
+
+                <div id="SCA">
+                    <h1>System &amp; Campus Announcements</h1>
+                    <div id="Anousement">
+                        <h2><?php echo $data['announcement']['title']; ?></h2>
+                        <h6><?php echo $data['announcement']['meta']; ?></h6>
+                        <p><?php echo $data['announcement']['body']; ?></p>
+                    </div>
+                </div>
+
+                <div id="PCN">
+                    <h1>Pending Claim Notifications</h1>
+                    <div id="notification">
+                        <h1><?php echo $data['notification']['title']; ?></h1>
+                        <h6><?php echo $data['notification']['date']; ?></h6>
+                        <p><?php echo $data['notification']['note']; ?></p>
+                        <a href="claim_item.php?id=<?php echo $data['notification']['id']; ?>"><button id="btnItemBrowse">Inspect Match</button></a>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <footer>
+            <p>&copy; 2026 Campus Lost and Found Platform | American International University-Bangladesh (AIUB)</p>
+            <p>CSC 3215 Web Technologies Project | Team <code>HTTP/1.1 200 OK</code></p>
+        </footer>
+        <script src="../../view/student/assets/dashboard.js"></script>
+    </body>
+</html>
