@@ -182,7 +182,7 @@ function validateSearch(event) {
     }
 
     searchInput.style.borderColor = "#cbd5e1";
-    window.location.href = "items_browse.html?q=" + encodeURIComponent(query);
+    window.location.href = "../../controller/student/itemsBrowseController.php?q=" + encodeURIComponent(query);
     return false;
 }
 

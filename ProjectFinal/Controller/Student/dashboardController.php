@@ -2,15 +2,17 @@
 
 require_once __DIR__ . '/../../model/student/DashboardModel.php';
 
+$dashboardModel = new DashboardModel();
+
 if (isset($_GET['q'])) {
-    $searchQuery = trim($_GET['q']);
+    $searchQuery = $dashboardModel->validateSearchQuery($_GET['q']);
     if ($searchQuery !== "") {
-        header("Location: ../../view/student/items_browse.php?q=" . urlencode($searchQuery));
+        header("Location: itemsBrowseController.php?q=" . urlencode($searchQuery));
         exit();
     }
 }
 
-$data = getDashboardData();
+$data = $dashboardModel->getDashboardData();
 
 require_once __DIR__ . '/../../view/student/dashboard.php';
 
