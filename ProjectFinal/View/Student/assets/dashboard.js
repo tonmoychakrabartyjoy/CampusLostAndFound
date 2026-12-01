@@ -11,7 +11,7 @@ function handleDashboardSearch(event) {
     }
 
     searchInput.style.borderColor = "#cbd5e1";
-    window.location.href = "items_browse.html?q=" + encodeURIComponent(query);
+    window.location.href = "../../controller/student/itemsBrowseController.php?q=" + encodeURIComponent(query);
     return false;
 }
 
@@ -20,13 +20,12 @@ window.onload = function () {
     if (inspectBtn) {
         inspectBtn.addEventListener("click", function (event) {
             event.preventDefault();
-            window.location.href = "claim_item.html?id=101";
+            window.location.href = "../../controller/student/claimItemController.php?id=101";
         });
     }
 
     let notifLink = document.querySelector("#header_navigation ul li:first-child a");
     if (notifLink) {
-        notifLink.innerText = "Notifications(1)";
         notifLink.addEventListener("click", function (event) {
             event.preventDefault();
             let pcnSection = document.getElementById("PCN");

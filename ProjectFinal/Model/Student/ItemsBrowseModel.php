@@ -1,15 +1,13 @@
 <?php
 
-function getBrowsePageUser() {
-    return [
+class ItemsBrowseModel {
+    private $user = [
         "userName" => "Tonmoy",
         "userRole" => "Student",
         "notificationCount" => 0
     ];
-}
 
-function getAllCatalogItems() {
-    $items = [
+    private $items = [
         [
             "id" => 101,
             "status" => "Found",
@@ -90,7 +88,17 @@ function getAllCatalogItems() {
         ]
     ];
 
-    return $items;
+    public function getUserInfo() {
+        return $this->user;
+    }
+
+    public function getAllItems() {
+        return $this->items;
+    }
+
+    public function cleanFilterParam($value) {
+        return stripslashes(trim($value));
+    }
 }
 
 ?>

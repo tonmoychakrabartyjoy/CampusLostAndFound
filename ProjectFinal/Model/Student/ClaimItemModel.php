@@ -1,17 +1,15 @@
 <?php
 
-function getClaimantInfo() {
-    return [
+class ClaimItemModel {
+    private $claimant = [
         "headerName" => "Tonmoy",
         "headerRole" => "Student",
         "notificationCount" => 0,
         "fullName" => "Tonmoy Chakrabarty Joy",
         "studentId" => "24-57838-2"
     ];
-}
 
-function getClaimableItemById($itemId) {
-    $items = [
+    private $items = [
         [
             "id" => 101,
             "code" => "#ITM-2026-101",
@@ -50,49 +48,52 @@ function getClaimableItemById($itemId) {
         ]
     ];
 
-    for ($i = 0; $i < count($items); $i++) {
-        if ($items[$i]['id'] == $itemId) {
-            return $items[$i];
+    public function getClaimantInfo() {
+        return $this->claimant;
+    }
+
+    public function getItemById($itemId) {
+        for ($i = 0; $i < count($this->items); $i++) {
+            if ($this->items[$i]['id'] == $itemId) {
+                return $this->items[$i];
+            }
         }
+        return $this->items[0];
     }
 
-    return $items[0];
-}
-
-function cleanInput($data) {
-    $data = trim($data);
-    $data = stripslashes($data);
-    return $data;
-}
-
-function validateClaimSubmission($postData) {
-    $phone = isset($postData['contact_phone']) ? cleanInput($postData['contact_phone']) : "";
-    $desc = isset($postData['ownership_proof_desc']) ? cleanInput($postData['ownership_proof_desc']) : "";
-    $slot = isset($postData['collection_time']) ? cleanInput($postData['collection_time']) : "";
-    $agreed = isset($postData['verify_declaration']) ? true : false;
-
-    $cleanPhone = str_replace([" ", "-"], "", $phone);
-
-    if ($cleanPhone === "" || !preg_match("/^(?:\+8801|01)[3-9]\d{8}$/", $cleanPhone)) {
-        return ["status" => false, "message" => "Enter a valid Bangladesh phone number (e.g., +880 17XXXXXXXX or 017XXXXXXXX)."];
+    public function cleanInput($data) {
+        return stripslashes(trim($data));
     }
 
-    if (strlen($desc) < 10) {
-        return ["status" => false, "message" => "Please provide at least 10 characters of specific identifying details."];
-    }
+    public function validateClaimSubmission($postData) {
+        $phone = isset($postData['contact_phone']) ? $this->cleanInput($postData['contact_phone']) : "";
+        $desc = isset($postData['ownership_proof_desc']) ? $this->cleanInput($postData['ownership_proof_desc']) : "";
+        $slot = isset($postData['collection_time']) ? $this->cleanInput($postData['collection_time']) : "";
+        $agreed = isset($postData['verify_declaration']);
 
-    if ($slot === "") {
-        return ["status" => false, "message" => "Please select a preferred verification visit time slot."];
-    }
+        $cleanPhone = str_replace([" ", "-"], "", $phone);
 
-    if (!$agreed) {
-        return ["status" => false, "message" => "You must tick the ownership declaration checkbox before submitting."];
-    }
+        if ($cleanPhone === "" || !preg_match("/^(?:\+8801|01)[3-9]\d{8}$/", $cleanPhone)) {
+            return ["status" => false, "message" => "Enter a valid Bangladesh phone number (e.g., +880 17XXXXXXXX or 017XXXXXXXX)."];
+        }
 
-    return [
-        "status" => true,
-        "message" => "Claim submitted successfully! Reference ID: CLM-1001. Bring your AIUB ID card during your selected slot."
-    ];
+        if (strlen($desc) < 10) {
+            return ["status" => false, "message" => "Please provide at least 10 characters of specific identifying details."];
+        }
+
+        if ($slot === "") {
+            return ["status" => false, "message" => "Please select a preferred verification visit time slot."];
+        }
+
+        if (!$agreed) {
+            return ["status" => false, "message" => "You must tick the ownership declaration checkbox before submitting."];
+        }
+
+        return [
+            "status" => true,
+            "message" => "Claim submitted successfully! Reference ID: CLM-1001. Bring your AIUB ID card during your selected slot."
+        ];
+    }
 }
 
 ?>

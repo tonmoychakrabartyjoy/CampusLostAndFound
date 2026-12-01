@@ -1,15 +1,13 @@
 <?php
 
-function getHistoryPageUser() {
-    return [
+class ReportHistoryModel {
+    private $user = [
         "userName" => "Tonmoy",
         "userRole" => "Student",
         "notificationCount" => 1
     ];
-}
 
-function getStudentReportsHistory() {
-    return [
+    private $reports = [
         [
             "reportId" => "RPT-2026-014",
             "type" => "Lost",
@@ -47,10 +45,8 @@ function getStudentReportsHistory() {
             "status" => "Resolved"
         ]
     ];
-}
 
-function getStudentClaimsHistory() {
-    return [
+    private $claims = [
         [
             "claimId" => "CLM-1001",
             "itemId" => "#ITM-2026-101",
@@ -68,6 +64,22 @@ function getStudentClaimsHistory() {
             "status" => "Approved"
         ]
     ];
+
+    public function getUserInfo() {
+        return $this->user;
+    }
+
+    public function getReportsHistory() {
+        return $this->reports;
+    }
+
+    public function getClaimsHistory() {
+        return $this->claims;
+    }
+
+    public function cleanParam($value) {
+        return stripslashes(trim($value));
+    }
 }
 
 ?>

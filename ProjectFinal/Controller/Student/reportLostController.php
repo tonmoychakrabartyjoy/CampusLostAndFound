@@ -2,10 +2,11 @@
 
 require_once __DIR__ . '/../../model/student/ReportLostModel.php';
 
-$user = getLostReporterUser();
+$lostModel = new ReportLostModel();
+$user = $lostModel->getUserInfo();
+
 $serverMsg = "";
 $serverMsgColor = "#d93025";
-
 $oldItemName = "";
 $oldCategory = "";
 $oldDesc = "";
@@ -14,14 +15,14 @@ $oldDate = "";
 $oldTime = "";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $oldItemName = isset($_POST['item_name']) ? cleanLostInput($_POST['item_name']) : "";
-    $oldCategory = isset($_POST['catagory']) ? cleanLostInput($_POST['catagory']) : "";
-    $oldDesc = isset($_POST['description']) ? cleanLostInput($_POST['description']) : "";
-    $oldLocation = isset($_POST['lost_location']) ? cleanLostInput($_POST['lost_location']) : "";
-    $oldDate = isset($_POST['date']) ? cleanLostInput($_POST['date']) : "";
-    $oldTime = isset($_POST['Time']) ? cleanLostInput($_POST['Time']) : "";
+    $oldItemName = isset($_POST['item_name']) ? $lostModel->cleanInput($_POST['item_name']) : "";
+    $oldCategory = isset($_POST['catagory']) ? $lostModel->cleanInput($_POST['catagory']) : "";
+    $oldDesc = isset($_POST['description']) ? $lostModel->cleanInput($_POST['description']) : "";
+    $oldLocation = isset($_POST['lost_location']) ? $lostModel->cleanInput($_POST['lost_location']) : "";
+    $oldDate = isset($_POST['date']) ? $lostModel->cleanInput($_POST['date']) : "";
+    $oldTime = isset($_POST['Time']) ? $lostModel->cleanInput($_POST['Time']) : "";
 
-    $result = validateLostPropertyReport($_POST);
+    $result = $lostModel->validateLostReport($_POST);
     $serverMsg = $result['message'];
 
     if ($result['status']) {

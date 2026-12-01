@@ -1,7 +1,8 @@
 <?php
 if (!isset($data)) {
     require_once __DIR__ . '/../../model/student/DashboardModel.php';
-    $data = getDashboardData();
+    $model = new DashboardModel();
+    $data = $model->getDashboardData();
 }
 ?>
 <!DOCTYPE html>
@@ -18,7 +19,7 @@ if (!isset($data)) {
                 <p>AIUB</p>
             </div>
 
-            <form action="../../controller/student/dashboardController.php" method="get" onsubmit="return handleDashboardSearch(event)">
+            <form action="../../controller/student/itemsBrowseController.php" method="get" onsubmit="return handleDashboardSearch(event)">
                 <label for="search">Search</label>
                 <input type="text" id="search" name="q" placeholder="Search lost item, bag, pen .....">
                 <button id="submit" type="submit">Submit</button>
@@ -26,8 +27,8 @@ if (!isset($data)) {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="#">Notifications(<?php echo $data['notificationCount']; ?>)</a></li>
-                    <li><a href="profile.php"><?php echo $data['userName']; ?> (<?php echo $data['userRole']; ?>)</a></li>
+                    <li><a href="#PCN">Notifications(<?php echo $data['notificationCount']; ?>)</a></li>
+                    <li><a href="../../controller/student/profileController.php"><?php echo $data['userName']; ?> (<?php echo $data['userRole']; ?>)</a></li>
                     <li><a href="../login.php">Logout</a></li>
                 </ul>
             </nav>
@@ -60,28 +61,28 @@ if (!isset($data)) {
                         <h2>Active Lost Reports</h2>
                         <h1><?php echo $data['stats']['activeLost']; ?></h1>
                         <p>Items Wating for identification</p>
-                        <a href="#">View Active Reports.....</a>
+                        <a href="../../controller/student/reportHistoryController.php">View Active Reports.....</a>
                     </div>
 
                     <div id="found_items_reports">
                         <h2>Found Items Reported</h2>
                         <h1><?php echo $data['stats']['foundItems']; ?></h1>
                         <p>Reported by you for safekeeping</p>
-                        <a href="#">View Found Posts.....</a>
+                        <a href="../../controller/student/reportHistoryController.php">View Found Posts.....</a>
                     </div>
 
                     <div id="pending_claims">
                         <h2>Pending Claims</h2>
                         <h1><?php echo $data['stats']['pendingClaims']; ?></h1>
                         <p>Under Security Officer review</p>
-                        <a href="#">Track Claims processes.....</a>
+                        <a href="../../controller/student/reportHistoryController.php?tab=claims">Track Claims processes.....</a>
                     </div>
 
                     <div id="items_recovered">
                         <h2>Items Recovered</h2>
                         <h1><?php echo $data['stats']['itemsRecovered']; ?></h1>
                         <p>Handed over and resolved</p>
-                        <a href="#">View Resolved.....</a>
+                        <a href="../../controller/student/reportHistoryController.php">View Resolved.....</a>
                     </div>
                 </div>
 
@@ -100,7 +101,7 @@ if (!isset($data)) {
                         <h1><?php echo $data['notification']['title']; ?></h1>
                         <h6><?php echo $data['notification']['date']; ?></h6>
                         <p><?php echo $data['notification']['note']; ?></p>
-                        <a href="claim_item.php?id=<?php echo $data['notification']['id']; ?>"><button id="btnItemBrowse">Inspect Match</button></a>
+                        <a href="../../controller/student/claimItemController.php?id=<?php echo $data['notification']['id']; ?>"><button id="btnItemBrowse">Inspect Match</button></a>
                     </div>
                 </div>
             </main>

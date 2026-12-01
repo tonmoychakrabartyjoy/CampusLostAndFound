@@ -1,7 +1,7 @@
 <?php
 
-function getDashboardData() {
-    $dashboardData = [
+class DashboardModel {
+    private $dashboardData = [
         "userName" => "Tonmoy",
         "userRole" => "Student",
         "notificationCount" => 1,
@@ -24,7 +24,13 @@ function getDashboardData() {
         ]
     ];
 
-    return $dashboardData;
+    public function getDashboardData() {
+        return $this->dashboardData;
+    }
+
+    public function validateSearchQuery($rawQuery) {
+        return trim($rawQuery);
+    }
 }
 
 ?>
