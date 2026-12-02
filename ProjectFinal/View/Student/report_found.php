@@ -1,7 +1,8 @@
 <?php
 if (!isset($user)) {
     require_once __DIR__ . '/../../model/student/ReportFoundModel.php';
-    $user = getFoundReporterUser();
+    $model = new ReportFoundModel();
+    $user = $model->getUserInfo();
     $serverMsg = "";
     $serverMsgColor = "#d93025";
     $oldItemName = "";
@@ -18,7 +19,7 @@ if (!isset($user)) {
     <head>
         <meta charset="UTF-8">
         <title>Report Found Property - Campus Lost and Found</title>
-        <link rel="stylesheet" href="../../view/student/assets/report_found.css">
+        <link rel="stylesheet" href="/CampusLostAndFound/ProjectFinal/View/Student/assets/report_found.css">
     </head>
     <body>
         <header>
@@ -27,7 +28,7 @@ if (!isset($user)) {
                 <p>AIUB</p>
             </div>
 
-            <form action="../../controller/student/itemsBrowseController.php" method="get" onsubmit="return validateSearch(event)">
+            <form action="/CampusLostAndFound/ProjectFinal/controller/student/itemsBrowseController.php" method="get" onsubmit="return validateSearch(event)">
                 <label for="search">Search</label>
                 <input type="text" id="search" name="q" placeholder="Search lost item, bag, pen .....">
                 <button id="submit" type="submit">Submit</button>
@@ -35,9 +36,9 @@ if (!isset($user)) {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="#">Notifications(<?php echo $user['notificationCount']; ?>)</a></li>
-                    <li><a href="../../controller/student/profileController.php"><?php echo $user['userName']; ?> (<?php echo $user['userRole']; ?>)</a></li>
-                    <li><a href="../login.php">Logout</a></li>
+                    <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/dashboardController.php">Notifications(<?php echo $user['notificationCount']; ?>)</a></li>
+                    <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/profileController.php"><?php echo $user['userName']; ?> (<?php echo $user['userRole']; ?>)</a></li>
+                    <li><a href="/CampusLostAndFound/ProjectFinal/view/login.php">Logout</a></li>
                 </ul>
             </nav>
         </header>
@@ -46,12 +47,12 @@ if (!isset($user)) {
                 <nav id="aside_nevigation">
                     <h1>Portal Nevigation</h1>
                     <ul>
-                        <li><a href="../../controller/student/dashboardController.php">Dashboard</a></li>
-                        <li><a href="../../controller/student/itemsBrowseController.php">Browse Listing</a></li>
-                        <li><a href="../../controller/student/reportLostController.php">Report Lost Property</a></li>
-                        <li><a href="../../controller/student/reportFoundController.php">Report Found Property</a></li>
-                        <li><a href="../../controller/student/reportHistoryController.php">My Reports and Claims</a></li>
-                        <li><a href="../../controller/student/profileController.php">Profile &amp; Settings</a></li>
+                        <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/dashboardController.php">Dashboard</a></li>
+                        <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/itemsBrowseController.php">Browse Listing</a></li>
+                        <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/reportLostController.php">Report Lost Property</a></li>
+                        <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/reportFoundController.php">Report Found Property</a></li>
+                        <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/reportHistoryController.php">My Reports and Claims</a></li>
+                        <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/profileController.php">Profile &amp; Settings</a></li>
                     </ul>
                 </nav>
                 <div id="aside_ex_text">
@@ -66,9 +67,9 @@ if (!isset($user)) {
                 </div>
 
                 <div id="lost_form">
-                    <a href="../../controller/student/reportLostController.php"><button id="btnRL" type="button">Report Lost</button></a>
-                    <a href="../../controller/student/reportFoundController.php"><button id="btnFI" type="button">Found Item</button></a>
-                    <form id="found_form" action="../../controller/student/reportFoundController.php" method="post" enctype="multipart/form-data" onsubmit="return validateFoundForm(event)" novalidate>
+                    <a href="/CampusLostAndFound/ProjectFinal/controller/student/reportLostController.php"><button id="btnRL" type="button">Report Lost</button></a>
+                    <a href="/CampusLostAndFound/ProjectFinal/controller/student/reportFoundController.php"><button id="btnFI" type="button">Found Item</button></a>
+                    <form id="found_form" action="/CampusLostAndFound/ProjectFinal/controller/student/reportFoundController.php" method="post" enctype="multipart/form-data" onsubmit="return validateFoundForm(event)" novalidate>
                         <legend>Found Property &amp; Custody Details</legend>
                         <div id="lostProperty">
                             <label for="item_name">Item Name: </label>
@@ -161,6 +162,6 @@ if (!isset($user)) {
             <p>CSC 3215 Web Technologies Project | Team <code>HTTP/1.1 200 OK</code></p>
         </footer>
 
-        <script src="../../view/student/assets/report_found.js"></script>
+        <script src="/CampusLostAndFound/ProjectFinal/View/Student/assets/report_found.js"></script>
     </body>
 </html>
