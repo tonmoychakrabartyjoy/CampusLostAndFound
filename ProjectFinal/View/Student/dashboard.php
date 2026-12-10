@@ -2,7 +2,8 @@
 if (!isset($data)) {
     require_once __DIR__ . '/../../model/student/DashboardModel.php';
     $model = new DashboardModel();
-    $data = $model->getDashboardData();
+    $lastSearchQuery = isset($_COOKIE['clf_last_search']) ? htmlspecialchars(stripslashes(trim($_COOKIE['clf_last_search'])), ENT_QUOTES, 'UTF-8') : "";
+    $data = $model->getDashboardData($lastSearchQuery);
 }
 ?>
 <!DOCTYPE html>
@@ -19,7 +20,7 @@ if (!isset($data)) {
                 <p>AIUB</p>
             </div>
 
-            <form action="../../controller/student/itemsBrowseController.php" method="get" onsubmit="return handleDashboardSearch(event)">
+            <form action="../../controller/student/dashboardController.php" method="get" onsubmit="return handleDashboardSearch(event)">
                 <label for="search">Search</label>
                 <input type="text" id="search" name="q" placeholder="Search lost item, bag, pen .....">
                 <button id="submit" type="submit">Submit</button>
@@ -97,6 +98,24 @@ if (!isset($data)) {
 
                 <div id="PCN">
                     <h1>Pending Claim Notifications</h1>
+
+                    <?php if (!empty($data['searchMatchAlert'])) { ?>
+                        <div id="search_alert_notification" style="background-color: #ecfdf5; border-left: 4px solid #10b981; padding: 16px; border-radius: 4px; margin-bottom: 14px;">
+                            <h1 style="font-size: 14px; color: #065f46; margin-bottom: 4px;">
+                                Saved Search Alert Match: <?php echo $data['searchMatchAlert']['title']; ?>
+                            </h1>
+                            <h6 style="font-size: 11px; color: #047857; font-weight: normal; margin-bottom: 6px;">
+                                Matched Last Search Query: "<?php echo $data['lastSearchQuery']; ?>" | Found Date: <?php echo $data['searchMatchAlert']['date']; ?>
+                            </h6>
+                            <p style="font-size: 13px; color: #065f46; font-style: italic; margin-bottom: 12px;">
+                                Note: "A found item reported at <?php echo $data['searchMatchAlert']['location']; ?> relates to your last search query."
+                            </p>
+                            <a href="../../controller/student/claimItemController.php?id=<?php echo $data['searchMatchAlert']['id']; ?>">
+                                <button type="button" id="btnSavedSearchMatch" data-item-id="<?php echo $data['searchMatchAlert']['id']; ?>" style="background-color: #10b981; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Inspect Match</button>
+                            </a>
+                        </div>
+                    <?php } ?>
+
                     <div id="notification">
                         <h1><?php echo $data['notification']['title']; ?></h1>
                         <h6><?php echo $data['notification']['date']; ?></h6>

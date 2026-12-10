@@ -1,3 +1,13 @@
+function setDashboardCookie(name, value, days) {
+    let expires = "";
+    if (days) {
+        let date = new Date();
+        date.setTime(date.getTime() + days * 24 * 60 * 60 * 1000);
+        expires = "; expires=" + date.toUTCString();
+    }
+    document.cookie = name + "=" + encodeURIComponent(value || "") + expires + "; path=/";
+}
+
 function handleDashboardSearch(event) {
     event.preventDefault();
     let searchInput = document.getElementById("search");
@@ -11,6 +21,7 @@ function handleDashboardSearch(event) {
     }
 
     searchInput.style.borderColor = "#cbd5e1";
+    setDashboardCookie("clf_last_search", query, 7);
     window.location.href = "../../controller/student/itemsBrowseController.php?q=" + encodeURIComponent(query);
     return false;
 }
@@ -20,7 +31,18 @@ window.onload = function () {
     if (inspectBtn) {
         inspectBtn.addEventListener("click", function (event) {
             event.preventDefault();
-            window.location.href = "../../controller/student/claimItemController.php?id=101";
+            let parentLink = inspectBtn.closest("a");
+            let targetUrl = parentLink ? parentLink.getAttribute("href") : "../../controller/student/claimItemController.php?id=101";
+            window.location.href = targetUrl;
+        });
+    }
+
+    let savedSearchInspectBtn = document.getElementById("btnSavedSearchMatch");
+    if (savedSearchInspectBtn) {
+        savedSearchInspectBtn.addEventListener("click", function (event) {
+            event.preventDefault();
+            let itemId = savedSearchInspectBtn.getAttribute("data-item-id") || "101";
+            window.location.href = "../../controller/student/claimItemController.php?id=" + encodeURIComponent(itemId);
         });
     }
 
