@@ -1,13 +1,18 @@
 <?php
 if (!isset($items)) {
     require_once __DIR__ . '/../../model/student/ItemsBrowseModel.php';
-    $user = getBrowsePageUser();
-    $items = getAllCatalogItems();
+    $browseModel = new ItemsBrowseModel();
+    $user = $browseModel->getUserInfo(0);
+    $items = $browseModel->getAllItems();
     $totalItems = count($items);
     $searchQuery = "";
     $selectedCategory = "";
     $selectedLocation = "";
     $selectedType = "";
+    $selectedDate = "";
+    $lastSearchQuery = "";
+    $matchedAlerts = [];
+    $alertCount = 0;
 }
 ?>
 <!DOCTYPE html>
@@ -24,7 +29,7 @@ if (!isset($items)) {
                 <p>AIUB</p>
             </div>
 
-            <form action="../../controller/student/itemsBrowseController.php" method="get" onsubmit="return filterListings(event)">
+            <form action="../../controller/student/itemsBrowseController.php" method="get">
                 <label for="search">Search</label>
                 <input type="text" id="search" name="q" value="<?php echo $searchQuery; ?>" placeholder="Search lost item, bag, pen .....">
                 <button id="submit" type="submit">Submit</button>
@@ -32,8 +37,8 @@ if (!isset($items)) {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="#">Notifications(<?php echo $user['notificationCount']; ?>)</a></li>
-                    <li><a href="profile.php"><?php echo $user['userName']; ?> (<?php echo $user['userRole']; ?>)</a></li>
+                    <li><a href="#alert_banner">Notifications(<?php echo $user['notificationCount']; ?>)</a></li>
+                    <li><a href="../../controller/student/profileController.php"><?php echo $user['userName']; ?> (<?php echo $user['userRole']; ?>)</a></li>
                     <li><a href="../login.php">Logout</a></li>
                 </ul>
             </nav>
@@ -62,8 +67,34 @@ if (!isset($items)) {
                     <p>Filter or search through all verified items reported lost or found across campus.</p>
                 </div>
 
+                <?php if ($alertCount > 0) { ?>
+                    <div id="alert_banner" style="background-color: #ecfdf5; border: 1px solid #10b981; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; color: #065f46;">
+                        <strong>Item Alert Match (<?php echo $alertCount; ?> Found):</strong>
+                        A found item matches your last search query <strong>"<?php echo $lastSearchQuery; ?>"</strong>:
+                        <ul style="margin: 8px 0 8px 20px;">
+                            <?php foreach ($matchedAlerts as $alertItem) { ?>
+                                <li>
+                                    <strong><?php echo $alertItem['title']; ?></strong> (<?php echo $alertItem['location']; ?>, <?php echo $alertItem['date']; ?>)
+                                    - <a href="../../controller/student/claimItemController.php?id=<?php echo $alertItem['id']; ?>">Claim Item</a>
+                                </li>
+                            <?php } ?>
+                        </ul>
+                        <a href="../../controller/student/itemsBrowseController.php?action=delete_alert" style="color: #b91c1c; font-size: 13px; font-weight: 600;">Dismiss &amp; Delete Saved Alert</a>
+                    </div>
+                <?php } elseif ($lastSearchQuery !== "") { ?>
+                    <div id="alert_banner" style="background-color: #eff6ff; border: 1px solid #93c5fd; border-radius: 10px; padding: 12px 18px; margin-bottom: 18px; color: #1e40af; display: flex; justify-content: space-between; align-items: center;">
+                        <span>Active Item Alert Subscription (Saved in Cookie): <strong>"<?php echo $lastSearchQuery; ?>"</strong> — You will be notified when a matching Found post appears.</span>
+                        <a href="../../controller/student/itemsBrowseController.php?action=delete_alert" style="color: #b91c1c; font-size: 13px; font-weight: 600;">Remove Alert</a>
+                    </div>
+                <?php } ?>
+
                 <div>
-                    <form class="filter_form" action="../../controller/student/itemsBrowseController.php" method="get" onsubmit="return filterListings(event)">
+                    <form class="filter_form" action="../../controller/student/itemsBrowseController.php" method="get">
+                        <div class="form_group">
+                            <label for="filter_keyword">Keyword / Alert</label>
+                            <input type="text" id="filter_keyword" name="q" value="<?php echo $searchQuery; ?>" placeholder="e.g. Blue Backpack">
+                        </div>
+
                         <div class="form_group">
                             <label for="filter_category">Category</label>
                             <select id="filter_category" name="category">
@@ -97,9 +128,14 @@ if (!isset($items)) {
                             </select>
                         </div>
 
+                        <div class="form_group">
+                            <label for="filter_date">Date</label>
+                            <input type="date" id="filter_date" name="date" value="<?php echo $selectedDate; ?>">
+                        </div>
+
                         <div class="filter_actions">
-                            <button type="submit" class="btn_submit">Apply</button>
-                            <a href="../../controller/student/itemsBrowseController.php" class="btn_reset" onclick="return resetFilters(event)">Reset</a>
+                            <button type="submit" class="btn_submit">Save &amp; Apply</button>
+                            <a href="../../controller/student/itemsBrowseController.php?action=clear_all" class="btn_reset">Reset &amp; Clear Cookies</a>
                         </div>
                     </form>
                 </div>
@@ -110,6 +146,12 @@ if (!isset($items)) {
                 </div>
 
                 <div>
+                    <?php if ($totalItems === 0) { ?>
+                        <p style="grid-column: 1 / -1; text-align: center; padding: 24px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #64748b; font-weight: 600;">
+                            No matching items found. Try refining your search criteria or resetting saved filters.
+                        </p>
+                    <?php } ?>
+
                     <?php for ($i = 0; $i < $totalItems; $i++) { ?>
                         <div class="item-card">
                             <span class="status-badge <?php echo $items[$i]['badgeClass']; ?>"><?php echo $items[$i]['status']; ?></span>
@@ -126,7 +168,7 @@ if (!isset($items)) {
                                     <?php if ($items[$i]['status'] === "Found") { ?>
                                         <a href="../../controller/student/claimItemController.php?id=<?php echo $items[$i]['id']; ?>" class="btn btn-primary">Claim Item</a>
                                     <?php } else { ?>
-                                        <a href="report_found.php" class="btn btn-secondary" style="width: 100%;">I Found This</a>
+                                        <a href="../../controller/student/reportFoundController.php" class="btn btn-secondary" style="width: 100%;">I Found This</a>
                                     <?php } ?>
                                 </div>
                             </div>
