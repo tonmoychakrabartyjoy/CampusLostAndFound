@@ -19,16 +19,16 @@ class SecurityModel
             $_SESSION['security_activity'] = [];
         }
 
-        if (!isset($_SESSION['security_profile'])) {
-            $_SESSION['security_profile'] = [
-                "full_name" => "Md. Tariqul Islam",
-                "officer_id" => "SEC-2026-04",
-                "email" => "tariqul.security@aiub.edu",
-                "department" => "Campus Security & Safety",
-                "phone" => "+880 1711-000000",
-                "picture_name" => "Choose a profile picture"
-            ];
-        }
+if (!isset($_SESSION['security_profile'])) {
+    $_SESSION['security_profile'] = [
+        "full_name" => "",
+        "officer_id" => "",
+        "email" => "",
+        "department" => "",
+        "phone" => "",
+        "picture_name" => ""
+    ];
+}
     }
 
     function getReports()
@@ -113,11 +113,11 @@ class SecurityModel
         $_SESSION['security_inventory'][$index]['storage_status'] = "Handed Over";
         $_SESSION['security_inventory'][$index]['locker_id'] = "-";
 
-        $this->addActivity(
-            $_SESSION['security_inventory'][$index]['item_id'],
-            "Item handed over",
-            "Recipient: " . $recipient . " (" . $recipientId . "), date: " . $handoverDate . ", signature: " . $signatureName
-        );
+$this->addActivity(
+    $_SESSION['security_inventory'][$index]['item_id'],
+    "Item handed over",
+    "Recipient: " . $recipient . " (" . $recipientId . "), date: " . $handoverDate . ", signature: " . $signatureName . ", verification reference: " . $verificationReference . ", note: " . $note
+);
     }
 
     function disposeItem($index, $reason, $details)

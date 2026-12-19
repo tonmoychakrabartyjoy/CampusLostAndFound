@@ -1,11 +1,15 @@
+<?php
+require_once(__DIR__ . "/../../Middleware/securityAuth.php");
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Profile Settings | Campus Lost &amp; Found</title>
-    <link rel="stylesheet" href="../view/style.css">
-    <script src="../view/script.js" defer></script>
+    <link rel="stylesheet" href="/CampusLostAndFound/ProjectFinal/View/Security/style.css">
+
+    <script src="/CampusLostAndFound/ProjectFinal/View/Security/script.js" defer></script>
 </head>
 <body>
     <header>
@@ -18,10 +22,10 @@
             <h2>Navigation</h2>
             <nav aria-label="Security officer navigation">
                 <ul>
-                    <li><a href="../controller/securityDashboardController.php">Security Verification Hub</a></li>
-                    <li><a href="../controller/itemStorageController.php">Storage &amp; Handover Log</a></li>
-                    <li><a href="../controller/profileController.php" aria-current="page">Profile Settings</a></li>
-                    <li><a href="login.html">Logout</a></li>
+                    <li><a href="securityDashboardController.php">Security Verification Hub</a></li>
+                    <li><a href="itemStorageController.php">Storage &amp; Handover Log</a></li>
+                    <li><a href="profileController.php">Profile Settings</a></li>
+                    <li><a href="logoutController.php">Logout</a></li>
                 </ul>
             </nav>
         </aside>
@@ -49,10 +53,12 @@
 
             <section aria-labelledby="edit-profile-heading">
                 <h3 id="edit-profile-heading">Edit Profile Information</h3>
-                <form id="profile-form" action="../controller/profileController.php" method="post" enctype="multipart/form-data" novalidate>
+
+                <form id="profile-form" action="profileController.php" method="post" enctype="multipart/form-data" novalidate>
                     <input type="hidden" name="action" value="update_profile">
                     <input type="hidden" id="profile-picture-name-value" name="profile_picture_name" value="">
                     <input type="hidden" id="profile-picture-valid" name="profile_picture_valid" value="">
+
                     <p>
                         <label for="full-name">Full name</label>
                         <input type="text" id="full-name" name="full_name" value="<?php echo $profile['full_name']; ?>" required>
@@ -68,6 +74,7 @@
                     <p>
                         <label for="department">Department / Unit</label>
                         <select id="department" name="department" required>
+                            <option value="" <?php echo $profile['department'] === "" ? "selected" : ""; ?> disabled>Select Department</option>
                             <option value="Campus Security & Safety" <?php echo $profile['department'] === "Campus Security & Safety" ? "selected" : ""; ?>>Campus Security &amp; Safety</option>
                             <option value="Computer Science & Engineering" <?php echo $profile['department'] === "Computer Science & Engineering" ? "selected" : ""; ?>>Computer Science &amp; Engineering</option>
                             <option value="Electrical & Electronic Engineering" <?php echo $profile['department'] === "Electrical & Electronic Engineering" ? "selected" : ""; ?>>Electrical &amp; Electronic Engineering</option>
@@ -110,15 +117,15 @@
                 <h3 id="notification-heading">Notification Preferences</h3>
                 <form id="notification-form" action="#" method="post">
                     <p>
-                        <input type="checkbox" id="notify-reports" name="notify_reports" checked>
+                        <input type="checkbox" id="notify-reports" name="notify_reports">
                         <label for="notify-reports">Notify me when new lost or found reports are submitted</label>
                     </p>
                     <p>
-                        <input type="checkbox" id="notify-claims" name="notify_claims" checked>
+                        <input type="checkbox" id="notify-claims" name="notify_claims">
                         <label for="notify-claims">Notify me when new ownership claims require review</label>
                     </p>
                     <p>
-                        <input type="checkbox" id="notify-retention" name="notify_retention" checked>
+                        <input type="checkbox" id="notify-retention" name="notify_retention">
                         <label for="notify-retention">Alert me when stored items reach the retention period</label>
                     </p>
                     <button type="submit" class="success-button">Save Notification Settings</button>

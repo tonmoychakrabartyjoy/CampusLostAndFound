@@ -1,5 +1,3 @@
-// JavaScript for requirements 01 to 04
-
 // Public Home Page: Search recent item cards.
 var searchForm = document.getElementById("search-form");
 
@@ -29,6 +27,7 @@ if (searchForm) {
         }
     });
 }
+
 
 // Public Home Page: Category shortcut buttons.
 var categoryButtons = document.querySelectorAll(".category-button");
@@ -64,45 +63,10 @@ for (var j = 0; j < categoryButtons.length; j++) {
     });
 }
 
-// Login Page: Four predefined demonstration accounts.
-// These passwords are visible in JavaScript. Do not use this for real security.
-var defaultUsers = [
-    {username: "student", password: "student123", role: "student", page: "dashboard.html"},
-    {username: "staff", password: "staff123", role: "staff", page: "dashboard.html"},
-    {username: "security", password: "security123", role: "security", page: "security_dashboard.html"},
-    {username: "admin", password: "admin123", role: "admin", page: "admin_dashboard.html"}
-];
 
-var loginForm = document.getElementById("login-form");
+// Login Page: Authentication is handled by PHP.
+// Do not prevent the login form from submitting to loginController.php.
 
-if (loginForm) {
-    loginForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-
-        var username = document.getElementById("login-id").value.trim();
-        var password = document.getElementById("login-password").value;
-        var role = document.getElementById("login-role").value;
-        var matchedUser = null;
-        var message = document.getElementById("login-message");
-
-        for (var i = 0; i < defaultUsers.length; i++) {
-            if (username === defaultUsers[i].username &&
-                password === defaultUsers[i].password &&
-                role === defaultUsers[i].role) {
-                matchedUser = defaultUsers[i];
-                break;
-            }
-        }
-
-        if (matchedUser === null) {
-            message.textContent = "Incorrect username, password or user role.";
-        } else {
-            message.textContent = "";
-            // Redirect only: a backend is required to protect role-specific pages.
-            window.location.href = matchedUser.page;
-        }
-    });
-}
 
 // Registration Page: Check that both password fields match.
 var registerForm = document.getElementById("register-form");
@@ -123,6 +87,7 @@ if (registerForm) {
     });
 }
 
+
 // Password Recovery Page: Request a reset token.
 var requestTokenButton = document.getElementById("request-token-button");
 
@@ -139,6 +104,7 @@ if (requestTokenButton) {
         }
     });
 }
+
 
 // Password Recovery Page: Validate token field and new password fields.
 var recoveryForm = document.getElementById("recovery-form");
@@ -157,7 +123,7 @@ if (recoveryForm) {
         } else if (newPassword !== confirmPassword) {
             alert("New Password and Confirm New Password do not match.");
         } else {
-            alert("The form is valid. Real token verification and password update require a backend.");
+            alert("The form is valid. Real token verification and password update require a backend service.");
             recoveryForm.reset();
         }
     });
