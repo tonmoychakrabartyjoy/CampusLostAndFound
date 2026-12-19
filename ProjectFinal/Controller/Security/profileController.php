@@ -1,11 +1,10 @@
 <?php
-session_start();
-require_once("../model/SecurityModel.php");
-
+require_once(__DIR__ . "/../../Middleware/securityAuth.php");
+require_once(__DIR__ . "/../../Model/Security/SecurityModel.php");
 $securityModelObj = new SecurityModel();
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $action = $_POST['action'];
+    $action = isset($_POST['action']) ? $_POST['action'] : "";
 
     if ($action === "update_profile") {
         $fullName = $_POST['full_name'];
@@ -25,7 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
 
-    header("Location: ../controller/profileController.php");
+    //header("Location: ../controller/profileController.php");
+    header("Location: profileController.php");
     exit();
 }
 
@@ -37,4 +37,4 @@ if (isset($_SESSION['profile_message'])) {
     $_SESSION['profile_message'] = "";
 }
 
-require_once("../view/profile.php");
+require_once(__DIR__ . "/../../View/Security/profile.php");

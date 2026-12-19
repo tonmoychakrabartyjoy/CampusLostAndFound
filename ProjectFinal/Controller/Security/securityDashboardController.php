@@ -1,7 +1,6 @@
 <?php
-session_start();
-require_once("../model/SecurityModel.php");
-
+require_once(__DIR__ . "/../../Middleware/securityAuth.php");
+require_once(__DIR__ . "/../../Model/Security/SecurityModel.php");
 $securityModelObj = new SecurityModel();
 
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -52,7 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
     }
 
-    header("Location: ../controller/securityDashboardController.php");
+    //header("Location: ../controller/securityDashboardController.php");
+    header("Location: securityDashboardController.php");
     exit();
 }
 
@@ -65,4 +65,4 @@ if (isset($_SESSION['security_message'])) {
     $_SESSION['security_message'] = "";
 }
 
-require_once("../view/security_dashboard.php");
+require_once(__DIR__ . "/../../View/Security/security_dashboard.php");

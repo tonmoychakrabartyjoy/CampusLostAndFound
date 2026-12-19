@@ -1,3 +1,7 @@
+<?php
+$username = $_COOKIE["remember_user"] ?? "";
+$error = isset($_GET["error"]);
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,7 +18,7 @@
 
         <nav>
             <a href="index.html">Home</a>
-            <a href="login.html">Login</a>
+            <a href="login.php">Login</a>
             <a href="register.html">Register</a>
         </nav>
     </header>
@@ -24,10 +28,11 @@
             <h2>Login</h2>
             <p>Enter your account information to continue.</p>
 
-            <form id="login-form" action="#" method="post">
+            <form id="login-form" action="/CampusLostAndFound/ProjectFinal/Controller/Login/loginController.php" method="post">
                 <p>
                     <label for="login-id">Username / Student or Employee ID</label>
                     <input type="text" id="login-id" name="login_id"
+                           value="<?php echo htmlspecialchars($username, ENT_QUOTES, 'UTF-8'); ?>"
                            placeholder="Enter your username or ID" required>
                 </p>
 
@@ -48,8 +53,19 @@
                     </select>
                 </p>
 
+                <p>
+                    <label>
+                        <input type="checkbox" name="remember" value="1">
+                        Remember my username
+                    </label>
+                </p>
+
                 <button type="submit">Login</button>
-                <p id="login-message" class="error-message" role="alert"></p>
+                <?php if ($error) { ?>
+                    <p id="login-message" class="error-message" role="alert">Wrong username or password</p>
+                <?php } else { ?>
+                    <p id="login-message" class="error-message" role="alert"></p>
+                <?php } ?>
             </form>
 
             <p><a href="forgot_password.html">Forgot Password?</a></p>

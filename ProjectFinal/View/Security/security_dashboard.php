@@ -1,11 +1,15 @@
+<?php
+require_once(__DIR__ . "/../../Middleware/securityAuth.php");
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Security Verification Hub | Campus Lost &amp; Found</title>
-    <link rel="stylesheet" href="../view/style.css">
-    <script src="../view/script.js" defer></script>
+<link rel="stylesheet" href="/CampusLostAndFound/ProjectFinal/View/Security/style.css">
+
+<script src="/CampusLostAndFound/ProjectFinal/View/Security/script.js" defer></script>
 </head>
 <body>
     <header>
@@ -16,14 +20,14 @@
     <div class="layout">
         <aside>
             <h2>Navigation</h2>
-            <nav aria-label="Security officer navigation">
-                <ul>
-                    <li><a href="../controller/securityDashboardController.php" aria-current="page">Security Verification Hub</a></li>
-                    <li><a href="../controller/itemStorageController.php">Storage &amp; Handover Log</a></li>
-                    <li><a href="../controller/profileController.php">Profile Settings</a></li>
-                    <li><a href="login.html">Logout</a></li>
-                </ul>
-            </nav>
+           <nav aria-label="Security officer navigation">
+    <ul>
+        <li><a href="securityDashboardController.php">Security Verification Hub</a></li>
+        <li><a href="itemStorageController.php">Storage &amp; Handover Log</a></li>
+        <li><a href="profileController.php">Profile Settings</a></li>
+        <li><a href="logoutController.php">Logout</a></li>
+    </ul>
+</nav>
         </aside>
 
         <main>
@@ -60,12 +64,12 @@
                                 <td><?php echo $reports[$i]['report_date']; ?></td>
                                 <td class="security-report-status"><?php echo $reports[$i]['status']; ?></td>
                                 <td class="action-cell">
-                                    <form action="../controller/securityDashboardController.php" method="post">
-                                        <input type="hidden" name="action" value="accept_report">
+                                    <form action="securityDashboardController.php" method="post">
                                         <input type="hidden" name="report_id" value="<?php echo $reports[$i]['report_id']; ?>">
-                                        <button type="submit" class="accept-report">Accept</button>
+                                        <button type="submit" name="action" value="accept_report" class="accept-report">Accept</button>
                                     </form>
-                                    <form action="../controller/securityDashboardController.php" method="post" class="dismiss-report-form">
+
+                                    <form action="securityDashboardController.php" method="post" class="dismiss-report-form">
                                         <input type="hidden" name="action" value="dismiss_report">
                                         <input type="hidden" name="report_id" value="<?php echo $reports[$i]['report_id']; ?>">
                                         <button type="submit" class="dismiss-report">Dismiss</button>
@@ -106,9 +110,9 @@
                                 <td><?php echo $claims[$i]['submitted']; ?></td>
                                 <td class="security-claim-status"><?php echo $claims[$i]['status']; ?></td>
                                 <td>
-                                    <form action="../controller/securityDashboardController.php" method="post">
-                                        <input type="hidden" name="action" value="update_claim_row">
-                                        <input type="hidden" name="claim_id" value="<?php echo $claims[$i]['claim_id']; ?>">
+                                    <form action="securityDashboardController.php" method="post">
+    <input type="hidden" name="action" value="update_claim_row">
+    <input type="hidden" name="claim_id" value="<?php echo $claims[$i]['claim_id']; ?>">
                                         <select name="decision" class="claim-decision">
                                             <option value="">Select a decision</option>
                                             <option value="Approved">Approved</option>
@@ -117,7 +121,8 @@
                                         </select>
                                         <button type="submit" class="update-claim">Update</button>
                                     </form>
-                                    <form action="../controller/securityDashboardController.php" method="post" class="dismiss-claim-form">
+
+                                    <form action="securityDashboardController.php" method="post" class="dismiss-claim-form">
                                         <input type="hidden" name="action" value="dismiss_claim">
                                         <input type="hidden" name="claim_id" value="<?php echo $claims[$i]['claim_id']; ?>">
                                         <button type="submit" class="dismiss-claim">Dismiss</button>
@@ -135,9 +140,9 @@
             <section aria-labelledby="report-review-heading">
                 <h3 id="report-review-heading">Report Review</h3>
                 <div class="detail-card">
-                    <form id="report-review-form" action="../controller/securityDashboardController.php" method="post" novalidate>
-                        <input type="hidden" name="action" value="save_review">
-                        <p>
+                    <form id="report-review-form" action="securityDashboardController.php" method="post" novalidate>
+                    <input type="hidden" name="action" value="save_review">    
+                    <p>
                             <label for="review-report-id">Report ID</label>
                             <input type="text" id="review-report-id" name="report_id" placeholder="Enter report ID" required>
                         </p>
@@ -153,9 +158,9 @@
             <section aria-labelledby="claim-review-heading">
                 <h3 id="claim-review-heading">Claim Review</h3>
                 <div class="detail-card">
-                    <form id="claim-review-form" action="../controller/securityDashboardController.php" method="post" novalidate>
-                        <input type="hidden" name="action" value="claim_review">
-                        <p>
+                    <form id="claim-review-form" action="securityDashboardController.php" method="post" novalidate>
+                    <input type="hidden" name="action" value="claim_review">   
+                    <p>
                             <label for="review-claim-id">Claim ID</label>
                             <input type="text" id="review-claim-id" name="claim_id" placeholder="Enter claim ID" required>
                         </p>

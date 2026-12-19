@@ -1,11 +1,15 @@
+<?php
+require_once(__DIR__ . "/../../Middleware/securityAuth.php");
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Storage &amp; Handover Log | Campus Lost &amp; Found</title>
-    <link rel="stylesheet" href="../view/style.css">
-    <script src="../view/script.js" defer></script>
+    <link rel="stylesheet" href="/CampusLostAndFound/ProjectFinal/View/Security/style.css">
+
+<script src="/CampusLostAndFound/ProjectFinal/View/Security/script.js" defer></script>
 </head>
 <body>
     <header>
@@ -16,14 +20,14 @@
     <div class="layout">
         <aside>
             <h2>Navigation</h2>
-            <nav aria-label="Security officer navigation">
-                <ul>
-                    <li><a href="../controller/securityDashboardController.php">Security Verification Hub</a></li>
-                    <li><a href="../controller/itemStorageController.php" aria-current="page">Storage &amp; Handover Log</a></li>
-                    <li><a href="../controller/profileController.php">Profile Settings</a></li>
-                    <li><a href="login.html">Logout</a></li>
-                </ul>
-            </nav>
+           <nav aria-label="Security officer navigation">
+    <ul>
+        <li><a href="securityDashboardController.php">Security Verification Hub</a></li>
+        <li><a href="itemStorageController.php">Storage &amp; Handover Log</a></li>
+        <li><a href="profileController.php">Profile Settings</a></li>
+        <li><a href="logoutController.php">Logout</a></li>
+    </ul>
+</nav>
         </aside>
 
         <main>
@@ -67,9 +71,9 @@
 
             <section aria-labelledby="locker-heading">
                 <h3 id="locker-heading">Assign or Relocate Locker</h3>
-                <form id="locker-form" action="../controller/itemStorageController.php" method="post" novalidate>
-                    <input type="hidden" name="action" value="assign_locker">
-                    <p>
+                <form id="locker-form" action="itemStorageController.php" method="post" novalidate>
+    <input type="hidden" name="action" value="assign_locker">  
+                <p>
                         <label for="storage-item-id">Item ID</label>
                         <input type="text" id="storage-item-id" name="item_id" placeholder="Enter item ID" required>
                     </p>
@@ -87,7 +91,7 @@
 
             <section aria-labelledby="handover-heading">
                 <h3 id="handover-heading">Record Item Handover</h3>
-                <form id="handover-form" action="../controller/itemStorageController.php" method="post" enctype="multipart/form-data" novalidate>
+                <form id="handover-form" action="itemStorageController.php" method="post" enctype="multipart/form-data" novalidate>
                     <input type="hidden" name="action" value="record_handover">
                     <input type="hidden" id="signature-name" name="signature_name" value="">
                     <input type="hidden" id="signature-valid" name="signature_valid" value="">
@@ -125,9 +129,8 @@
 
             <section aria-labelledby="disposal-heading">
                 <h3 id="disposal-heading">Write Off / Dispose Item</h3>
-                <form id="disposal-form" action="../controller/itemStorageController.php" method="post" novalidate>
-                    <input type="hidden" name="action" value="record_disposal">
-                    <p>
+<form id="disposal-form" action="itemStorageController.php" method="post" novalidate>
+    <input type="hidden" name="action" value="record_disposal">                    <p>
                         <label for="disposal-item-id">Item ID</label>
                         <input type="text" id="disposal-item-id" name="item_id" placeholder="Enter item ID" required>
                     </p>
@@ -150,9 +153,9 @@
 
             <section aria-labelledby="void-heading">
                 <h3 id="void-heading">Void Erroneous Dispatch Slip</h3>
-                <form id="void-slip-form" action="../controller/itemStorageController.php" method="post" novalidate>
-                    <input type="hidden" name="action" value="void_slip">
-                    <p>
+<form id="void-slip-form" action="itemStorageController.php" method="post" novalidate>
+    <input type="hidden" name="action" value="void_slip">
+                <p>
                         <label for="dispatch-slip-id">Dispatch slip ID</label>
                         <input type="text" id="dispatch-slip-id" name="dispatch_slip_id" placeholder="Enter dispatch slip ID" required>
                     </p>

@@ -1,6 +1,6 @@
 <?php
-session_start();
-require_once("../model/SecurityModel.php");
+require_once(__DIR__ . "/../../Middleware/securityAuth.php");
+require_once(__DIR__ . "/../../Model/Security/SecurityModel.php");
 
 $securityModelObj = new SecurityModel();
 
@@ -71,7 +71,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $_SESSION['storage_message'] = "Dispatch slip marked as void in this demonstration.";
     }
 
-    header("Location: ../controller/itemStorageController.php");
+    //header("Location: ../controller/itemStorageController.php");
+    header("Location: itemStorageController.php");
     exit();
 }
 
@@ -84,4 +85,4 @@ if (isset($_SESSION['storage_message'])) {
     $_SESSION['storage_message'] = "";
 }
 
-require_once("../view/item_storage.php");
+require_once(__DIR__ . "/../../View/Security/item_storage.php");
