@@ -1,9 +1,18 @@
 <?php
 if (!isset($data)) {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
     require_once __DIR__ . '/../../model/student/DashboardModel.php';
     $model = new DashboardModel();
-    $lastSearchQuery = isset($_COOKIE['clf_last_search']) ? htmlspecialchars(stripslashes(trim($_COOKIE['clf_last_search'])), ENT_QUOTES, 'UTF-8') : "";
-    $data = $model->getDashboardData($lastSearchQuery);
+    $sessionUserId = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+    $sessionEmail  = isset($_SESSION['user_email']) ? (string)$_SESSION['user_email'] : null;
+    $cookieSearch  = isset($_COOKIE['clf_last_search']) ? $model->validateSearchQuery((string)$_COOKIE['clf_last_search']) : '';
+    $data = $model->getDashboardData($sessionUserId, $sessionEmail, $cookieSearch);
+}
+
+function e($value): string {
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 ?>
 <!DOCTYPE html>
@@ -28,8 +37,8 @@ if (!isset($data)) {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="#PCN">Notifications(<?php echo $data['notificationCount']; ?>)</a></li>
-                    <li><a href="../../controller/student/profileController.php"><?php echo $data['userName']; ?> (<?php echo $data['userRole']; ?>)</a></li>
+                    <li><a href="#PCN">Notifications(<?php echo e($data['notificationCount']); ?>)</a></li>
+                    <li><a href="../../controller/student/profileController.php"><?php echo e($data['userName']); ?> (<?php echo e($data['userRole']); ?>)</a></li>
                     <li><a href="../login.php">Logout</a></li>
                 </ul>
             </nav>
@@ -54,34 +63,34 @@ if (!isset($data)) {
             </aside>
             <main id="main_body">
                 <div id="welcome_text">
-                    <h1>Welcome Back, <?php echo $data['userName']; ?></h1>
+                    <h1>Welcome Back, <?php echo e($data['userName']); ?></h1>
                     <p>Manage your reported lost properties, track submitted claims, and read campus recovery alerts.</p>
                 </div>
                 <div id="Activity_Overview">
                     <div id="active_lost_reports">
                         <h2>Active Lost Reports</h2>
-                        <h1><?php echo $data['stats']['activeLost']; ?></h1>
+                        <h1><?php echo e($data['stats']['activeLost']); ?></h1>
                         <p>Items Wating for identification</p>
                         <a href="../../controller/student/reportHistoryController.php">View Active Reports.....</a>
                     </div>
 
                     <div id="found_items_reports">
                         <h2>Found Items Reported</h2>
-                        <h1><?php echo $data['stats']['foundItems']; ?></h1>
+                        <h1><?php echo e($data['stats']['foundItems']); ?></h1>
                         <p>Reported by you for safekeeping</p>
                         <a href="../../controller/student/reportHistoryController.php">View Found Posts.....</a>
                     </div>
 
                     <div id="pending_claims">
                         <h2>Pending Claims</h2>
-                        <h1><?php echo $data['stats']['pendingClaims']; ?></h1>
+                        <h1><?php echo e($data['stats']['pendingClaims']); ?></h1>
                         <p>Under Security Officer review</p>
                         <a href="../../controller/student/reportHistoryController.php?tab=claims">Track Claims processes.....</a>
                     </div>
 
                     <div id="items_recovered">
                         <h2>Items Recovered</h2>
-                        <h1><?php echo $data['stats']['itemsRecovered']; ?></h1>
+                        <h1><?php echo e($data['stats']['itemsRecovered']); ?></h1>
                         <p>Handed over and resolved</p>
                         <a href="../../controller/student/reportHistoryController.php">View Resolved.....</a>
                     </div>
@@ -90,38 +99,56 @@ if (!isset($data)) {
                 <div id="SCA">
                     <h1>System &amp; Campus Announcements</h1>
                     <div id="Anousement">
-                        <h2><?php echo $data['announcement']['title']; ?></h2>
-                        <h6><?php echo $data['announcement']['meta']; ?></h6>
-                        <p><?php echo $data['announcement']['body']; ?></p>
+                        <h2><?php echo e($data['announcement']['title']); ?></h2>
+                        <h6><?php echo e($data['announcement']['meta']); ?></h6>
+                        <p><?php echo e($data['announcement']['body']); ?></p>
                     </div>
                 </div>
 
                 <div id="PCN">
                     <h1>Pending Claim Notifications</h1>
 
-                    <?php if (!empty($data['searchMatchAlert'])) { ?>
+                    <?php if (!empty($data['searchMatchAlert'])): ?>
                         <div id="search_alert_notification" style="background-color: #ecfdf5; border-left: 4px solid #10b981; padding: 16px; border-radius: 4px; margin-bottom: 14px;">
                             <h1 style="font-size: 14px; color: #065f46; margin-bottom: 4px;">
-                                Saved Search Alert Match: <?php echo $data['searchMatchAlert']['title']; ?>
+                                Saved Search Alert Match: <?php echo e($data['searchMatchAlert']['title']); ?>
                             </h1>
                             <h6 style="font-size: 11px; color: #047857; font-weight: normal; margin-bottom: 6px;">
-                                Matched Last Search Query: "<?php echo $data['lastSearchQuery']; ?>" | Found Date: <?php echo $data['searchMatchAlert']['date']; ?>
+                                Matched Last Search Query: "<?php echo e($data['lastSearchQuery']); ?>" | Found Date: <?php echo e($data['searchMatchAlert']['date']); ?>
                             </h6>
                             <p style="font-size: 13px; color: #065f46; font-style: italic; margin-bottom: 12px;">
-                                Note: "A found item reported at <?php echo $data['searchMatchAlert']['location']; ?> relates to your last search query."
+                                Note: "A found item reported at <?php echo e($data['searchMatchAlert']['location']); ?> relates to your last search query."
                             </p>
-                            <a href="../../controller/student/claimItemController.php?id=<?php echo $data['searchMatchAlert']['id']; ?>">
-                                <button type="button" id="btnSavedSearchMatch" data-item-id="<?php echo $data['searchMatchAlert']['id']; ?>" style="background-color: #10b981; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Inspect Match</button>
+                            <a href="../../controller/student/claimItemController.php?id=<?php echo e($data['searchMatchAlert']['id']); ?>">
+                                <button type="button" id="btnSavedSearchMatch" data-item-id="<?php echo e($data['searchMatchAlert']['id']); ?>" style="background-color: #10b981; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;">Inspect Match</button>
                             </a>
                         </div>
-                    <?php } ?>
+                    <?php endif; ?>
 
-                    <div id="notification">
-                        <h1><?php echo $data['notification']['title']; ?></h1>
-                        <h6><?php echo $data['notification']['date']; ?></h6>
-                        <p><?php echo $data['notification']['note']; ?></p>
-                        <a href="../../controller/student/claimItemController.php?id=<?php echo $data['notification']['id']; ?>"><button id="btnItemBrowse">Inspect Match</button></a>
-                    </div>
+                    <?php if (!empty($data['notifications'])): ?>
+                        <?php foreach ($data['notifications'] as $notif): ?>
+                            <div id="notification">
+                                <h1><?php echo e($notif['title']); ?></h1>
+                                <h6><?php echo e($notif['date']); ?></h6>
+                                <p><?php echo e($notif['note']); ?></p>
+                                <?php if (!empty($notif['id'])): ?>
+                                    <a href="../../controller/student/claimItemController.php?id=<?php echo e($notif['id']); ?>">
+                                        <button type="button" id="btnItemBrowse" class="btn-inspect-match">Inspect Match</button>
+                                    </a>
+                                <?php else: ?>
+                                    <a href="../../controller/student/reportHistoryController.php?tab=claims">
+                                        <button type="button" id="btnItemBrowse" class="btn-inspect-match">View Claims</button>
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php elseif (empty($data['searchMatchAlert'])): ?>
+                        <div id="notification">
+                            <h1>No Pending Notifications</h1>
+                            <h6>Up to date</h6>
+                            <p>You currently have no pending match alerts or claim updates.</p>
+                        </div>
+                    <?php endif; ?>
                 </div>
             </main>
         </div>

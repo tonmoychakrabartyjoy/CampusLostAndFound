@@ -9,11 +9,11 @@ function setDashboardCookie(name, value, days) {
 }
 
 function handleDashboardSearch(event) {
-    event.preventDefault();
     let searchInput = document.getElementById("search");
     let query = searchInput.value.trim();
 
     if (query === "") {
+        event.preventDefault();
         alert("Please enter a keyword to search.");
         searchInput.style.borderColor = "#d93025";
         searchInput.focus();
@@ -22,27 +22,30 @@ function handleDashboardSearch(event) {
 
     searchInput.style.borderColor = "#cbd5e1";
     setDashboardCookie("clf_last_search", query, 7);
-    window.location.href = "../../controller/student/itemsBrowseController.php?q=" + encodeURIComponent(query);
-    return false;
+    // Return true so dashboardController.php saves the keyword in MySQL saved_searches and redirects
+    return true;
 }
 
 window.onload = function () {
-    let inspectBtn = document.getElementById("btnItemBrowse");
-    if (inspectBtn) {
-        inspectBtn.addEventListener("click", function (event) {
-            event.preventDefault();
-            let parentLink = inspectBtn.closest("a");
-            let targetUrl = parentLink ? parentLink.getAttribute("href") : "../../controller/student/claimItemController.php?id=101";
-            window.location.href = targetUrl;
+    let inspectButtons = document.querySelectorAll(".btn-inspect-match");
+    for (let btn of inspectButtons) {
+        btn.addEventListener("click", function (event) {
+            let parentLink = btn.closest("a");
+            if (parentLink && parentLink.getAttribute("href")) {
+                event.preventDefault();
+                window.location.href = parentLink.getAttribute("href");
+            }
         });
     }
 
     let savedSearchInspectBtn = document.getElementById("btnSavedSearchMatch");
     if (savedSearchInspectBtn) {
         savedSearchInspectBtn.addEventListener("click", function (event) {
-            event.preventDefault();
-            let itemId = savedSearchInspectBtn.getAttribute("data-item-id") || "101";
-            window.location.href = "../../controller/student/claimItemController.php?id=" + encodeURIComponent(itemId);
+            let itemId = savedSearchInspectBtn.getAttribute("data-item-id");
+            if (itemId) {
+                event.preventDefault();
+                window.location.href = "../../controller/student/claimItemController.php?id=" + encodeURIComponent(itemId);
+            }
         });
     }
 
