@@ -1,13 +1,25 @@
 <?php
-if (!isset($item)) {
+if (!isset($claimant) || !array_key_exists('item', get_defined_vars())) {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
     require_once __DIR__ . '/../../model/student/ClaimItemModel.php';
-    $claimant = getClaimantInfo();
-    $item = getClaimableItemById(101);
-    $serverMsg = "";
-    $serverMsgColor = "#d93025";
-    $oldPhone = "";
-    $oldDesc = "";
-    $oldSlot = "";
+    $claimModel = new ClaimItemModel();
+    $sessionUserId = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+    $sessionEmail  = isset($_SESSION['user_email']) ? (string)$_SESSION['user_email'] : null;
+    $itemId = isset($_GET['id']) ? (int)$_GET['id'] : 1;
+
+    $claimant       = $claimModel->getClaimantInfo($sessionUserId, $sessionEmail);
+    $item           = $claimModel->getItemById($itemId);
+    $serverMsg      = '';
+    $serverMsgColor = '#d93025';
+    $oldPhone       = $claimant['phone'] ?? '';
+    $oldDesc        = '';
+    $oldSlot        = '';
+}
+
+function e($value): string {
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 ?>
 <!DOCTYPE html>
@@ -32,8 +44,8 @@ if (!isset($item)) {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="#">Notifications(<?php echo $claimant['notificationCount']; ?>)</a></li>
-                    <li><a href="profile.php"><?php echo $claimant['headerName']; ?> (<?php echo $claimant['headerRole']; ?>)</a></li>
+                    <li><a href="#">Notifications(<?php echo e($claimant['notificationCount']); ?>)</a></li>
+                    <li><a href="../../controller/student/profileController.php"><?php echo e($claimant['headerName']); ?> (<?php echo e($claimant['headerRole']); ?>)</a></li>
                     <li><a href="../login.php">Logout</a></li>
                 </ul>
             </nav>
@@ -64,83 +76,95 @@ if (!isset($item)) {
                     <p>Provide private identifying details and supporting verification to prove ownership to Campus Security.</p>
                 </div>
 
-                <div id="claim_container">
-                    <div id="item_summary_card">
-                        <h3>Item Selected for Claim</h3>
-                        <div class="summary_badge">Status: Found (Under Custody)</div>
-                        <div class="summary_image"><h1><?php echo $item['title']; ?></h1></div>
-                        
-                        <div class="summary_details">
-                            <p><strong>Item Name:</strong> <?php echo $item['title']; ?></p>
-                            <p><strong>Item ID:</strong> <?php echo $item['code']; ?></p>
-                            <p><strong>Category:</strong> <?php echo $item['category']; ?></p>
-                            <p><strong>Found Location:</strong> <?php echo $item['location']; ?></p>
-                            <p><strong>Date Logged:</strong> <?php echo $item['date']; ?></p>
-                            <p><strong>Current Custody:</strong> <?php echo $item['custody']; ?></p>
-                        </div>
-                        
-                        <div class="verification_alert">
-                            <strong>Notice:</strong> Submitting a false claim is a violation of the AIUB Student Code of Conduct and will result in disciplinary review.
-                        </div>
-                    </div>
-
-                    <div id="claim_form_wrapper">
-                        <form action="../../controller/student/claimItemController.php?id=<?php echo $item['id']; ?>" method="post" enctype="multipart/form-data" id="claim_form" onsubmit="return validateClaimForm(event)" novalidate>
-                            <legend>Verification &amp; Proof of Ownership</legend>
-
-                            <div class="form_group">
-                                <label for="claimant_name">Claimant Name:</label>
-                                <input type="text" id="claimant_name" name="claimant_name" value="<?php echo $claimant['fullName']; ?>" readonly>
-                            </div>
-
-                            <div class="form_group">
-                                <label for="student_id">Student / Employee ID:</label>
-                                <input type="text" id="student_id" name="student_id" value="<?php echo $claimant['studentId']; ?>" readonly>
-                            </div>
-
-                            <div class="form_group">
-                                <label for="contact_phone">Contact Phone Number: <span class="required">*</span></label>
-                                <input type="tel" id="contact_phone" name="contact_phone" value="<?php echo $oldPhone; ?>" placeholder="+880 1XXXXXXXXX" required>
-                            </div>
-
-                            <div class="form_group">
-                                <label for="ownership_proof_desc">Confidential Identifying Details: <span class="required">*</span></label>
-                                <textarea id="ownership_proof_desc" name="ownership_proof_desc" rows="4" placeholder="Describe unique features not shown publicly (e.g., specific stickers, scratches, password hint, serial number, engraved name, or exact contents inside)..." required><?php echo $oldDesc; ?></textarea>
-                                <h6>Provide exact details that only the true owner would know to speed up physical validation.</h6>
-                            </div>
-
-                            <div class="form_group">
-                                <label for="proof_file">Upload Proof / Receipt / Reference Photo: <span class="required">*</span></label>
-                                <div class="file-upload-box">
-                                    <input type="file" id="proof_file" name="proof_file" accept="image/png, image/jpeg, image/jpg, application/pdf" required>
-                                    <p class="file-instructions">Accepted formats: JPG, PNG, PDF (Max 5MB). Upload a purchase memo, warranty card, older photo showing the item, or previous ownership record.</p>
-                                </div>
-                            </div>
-
-                            <div class="form_group">
-                                <label for="collection_time">Preferred Verification Visit Time:</label>
-                                <select id="collection_time" name="collection_time" required>
-                                    <option value="" <?php if ($oldSlot === "") echo "selected"; ?>>-- Select Verification Slot --</option>
-                                    <option value="morning" <?php if ($oldSlot === "morning") echo "selected"; ?>>Morning (09:00 AM - 12:00 PM)</option>
-                                    <option value="afternoon" <?php if ($oldSlot === "afternoon") echo "selected"; ?>>Afternoon (01:00 PM - 03:30 PM)</option>
-                                    <option value="evening" <?php if ($oldSlot === "evening") echo "selected"; ?>>Late Afternoon (03:30 PM - 05:00 PM)</option>
-                                </select>
-                            </div>
-
-                            <div class="form_group checkbox_group">
-                                <input type="checkbox" id="verify_declaration" name="verify_declaration" required>
-                                <label for="verify_declaration">I hereby declare that this property belongs to me. I agree to present my valid AIUB Student ID Card during in-person physical collection at the Security Desk.</label>
-                            </div>
-
-                            <p id="msg" style="font-weight: bold; margin-top: 12px; color: <?php echo $serverMsgColor; ?>;"><?php echo $serverMsg; ?></p>
-
+                <?php if ($item === null): ?>
+                    <div id="claim_container">
+                        <div id="item_summary_card">
+                            <h3>No Claimable Item Found</h3>
+                            <p>There are currently no published found items available to claim in the database.</p>
                             <div id="fbutton">
-                                <button type="submit" id="btn_submit_claim">Submit Claim</button>
-                                <a href="../../controller/student/itemsBrowseController.php" class="btn_cancel">Cancel</a>
+                                <a href="../../controller/student/itemsBrowseController.php" class="btn_cancel">Back to Browse Listings</a>
                             </div>
-                        </form>
+                        </div>
                     </div>
-                </div>
+                <?php else: ?>
+                    <div id="claim_container">
+                        <div id="item_summary_card">
+                            <h3>Item Selected for Claim</h3>
+                            <div class="summary_badge">Status: Found (<?php echo e($item['status']); ?>)</div>
+                            <div class="summary_image"><h1><?php echo e($item['title']); ?></h1></div>
+
+                            <div class="summary_details">
+                                <p><strong>Item Name:</strong> <?php echo e($item['title']); ?></p>
+                                <p><strong>Item ID:</strong> <?php echo e($item['code']); ?></p>
+                                <p><strong>Category:</strong> <?php echo e($item['category']); ?></p>
+                                <p><strong>Found Location:</strong> <?php echo e($item['location']); ?></p>
+                                <p><strong>Date Logged:</strong> <?php echo e($item['date']); ?></p>
+                                <p><strong>Current Custody:</strong> <?php echo e($item['custody']); ?></p>
+                            </div>
+
+                            <div class="verification_alert">
+                                <strong>Notice:</strong> Submitting a false claim is a violation of the AIUB Student Code of Conduct and will result in disciplinary review.
+                            </div>
+                        </div>
+
+                        <div id="claim_form_wrapper">
+                            <form action="../../controller/student/claimItemController.php?id=<?php echo e($item['id']); ?>" method="post" enctype="multipart/form-data" id="claim_form" onsubmit="return validateClaimForm(event)" novalidate>
+                                <legend>Verification &amp; Proof of Ownership</legend>
+
+                                <div class="form_group">
+                                    <label for="claimant_name">Claimant Name:</label>
+                                    <input type="text" id="claimant_name" name="claimant_name" value="<?php echo e($claimant['fullName']); ?>" readonly>
+                                </div>
+
+                                <div class="form_group">
+                                    <label for="student_id">Student / Employee ID:</label>
+                                    <input type="text" id="student_id" name="student_id" value="<?php echo e($claimant['studentId']); ?>" readonly>
+                                </div>
+
+                                <div class="form_group">
+                                    <label for="contact_phone">Contact Phone Number: <span class="required">*</span></label>
+                                    <input type="tel" id="contact_phone" name="contact_phone" value="<?php echo e($oldPhone); ?>" placeholder="+880 1XXXXXXXXX" required>
+                                </div>
+
+                                <div class="form_group">
+                                    <label for="ownership_proof_desc">Confidential Identifying Details: <span class="required">*</span></label>
+                                    <textarea id="ownership_proof_desc" name="ownership_proof_desc" rows="4" placeholder="Describe unique features not shown publicly (e.g., specific stickers, scratches, password hint, serial number, engraved name, or exact contents inside)..." required><?php echo e($oldDesc); ?></textarea>
+                                    <h6>Provide exact details that only the true owner would know to speed up physical validation.</h6>
+                                </div>
+
+                                <div class="form_group">
+                                    <label for="proof_file">Upload Proof / Receipt / Reference Photo: <span class="required">*</span></label>
+                                    <div class="file-upload-box">
+                                        <input type="file" id="proof_file" name="proof_file" accept="image/png, image/jpeg, image/jpg, application/pdf" required>
+                                        <p class="file-instructions">Accepted formats: JPG, PNG, PDF (Max 5MB). Upload a purchase memo, warranty card, older photo showing the item, or previous ownership record.</p>
+                                    </div>
+                                </div>
+
+                                <div class="form_group">
+                                    <label for="collection_time">Preferred Verification Visit Time:</label>
+                                    <select id="collection_time" name="collection_time" required>
+                                        <option value="" <?php if ($oldSlot === '') echo 'selected'; ?>>-- Select Verification Slot --</option>
+                                        <option value="morning" <?php if ($oldSlot === 'morning') echo 'selected'; ?>>Morning (09:00 AM - 12:00 PM)</option>
+                                        <option value="afternoon" <?php if ($oldSlot === 'afternoon') echo 'selected'; ?>>Afternoon (01:00 PM - 03:30 PM)</option>
+                                        <option value="evening" <?php if ($oldSlot === 'evening') echo 'selected'; ?>>Late Afternoon (03:30 PM - 05:00 PM)</option>
+                                    </select>
+                                </div>
+
+                                <div class="form_group checkbox_group">
+                                    <input type="checkbox" id="verify_declaration" name="verify_declaration" required>
+                                    <label for="verify_declaration">I hereby declare that this property belongs to me. I agree to present my valid AIUB Student ID Card during in-person physical collection at the Security Desk.</label>
+                                </div>
+
+                                <p id="msg" style="font-weight: bold; margin-top: 12px; color: <?php echo e($serverMsgColor); ?>;"><?php echo e($serverMsg); ?></p>
+
+                                <div id="fbutton">
+                                    <button type="submit" id="btn_submit_claim">Submit Claim</button>
+                                    <a href="../../controller/student/itemsBrowseController.php" class="btn_cancel">Cancel</a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </main>
         </div>
 
