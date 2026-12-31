@@ -75,23 +75,28 @@ class ClaimItemModel {
         ]);
         $unreadCount = (int)$notifStmt->fetchColumn();
 
-        $nameParts = explode(' ', trim($user['full_name']));
-        $firstName = $nameParts[0] !== '' ? $nameParts[0] : $user['full_name'];
+        $nameParts = explode(' ', trim((string)$user['full_name']));
+        $firstName = $nameParts[0] !== '' ? $nameParts[0] : (string)$user['full_name'];
 
         return [
             'id'                => $uid,
             'headerName'        => $firstName,
-            'headerRole'        => ucfirst($user['role']),
+            'headerRole'        => ucfirst((string)$user['role']),
             'notificationCount' => $unreadCount,
-            'fullName'          => $user['full_name'],
-            'studentId'         => $user['campus_id'] ?? 'N/A',
-            'phone'             => $user['phone'] ?? ''
+            'fullName'          => (string)$user['full_name'],
+            'studentId'         => (string)($user['campus_id'] ?? 'N/A'),
+            'phone'             => (string)($user['phone'] ?? '')
         ];
     }
 
     public function getItemById(int $itemId): ?array {
+        if ($itemId <= 0) {
+            return null;
+        }
+
         $baseSelect = "SELECT i.item_id,
                               i.item_code,
+                              i.reporter_id,
                               i.title,
                               i.initial_custody,
                               i.event_date,
@@ -106,41 +111,14 @@ class ClaimItemModel {
                        LEFT JOIN locations l ON i.location_id = l.location_id
                        LEFT JOIN custody_logs cl ON i.item_id = cl.item_id";
 
-        $row = false;
-
-        if ($itemId > 0) {
-            $stmt = $this->pdo->prepare(
-                $baseSelect . " WHERE i.item_id = :item_id
-                                  AND i.report_type = 'found'
-                                  AND i.visibility_status = 'Published'
-                                LIMIT 1"
-            );
-            $stmt->execute([':item_id' => $itemId]);
-            $row = $stmt->fetch();
-
-            // Fallback if link passed numeric suffix from item_code (e.g., ?id=101 -> #ITM-2026-101)
-            if (!$row) {
-                $stmt = $this->pdo->prepare(
-                    $baseSelect . " WHERE i.item_code LIKE :code_suffix
-                                      AND i.report_type = 'found'
-                                      AND i.visibility_status = 'Published'
-                                    LIMIT 1"
-                );
-                $stmt->execute([':code_suffix' => '%-' . $itemId]);
-                $row = $stmt->fetch();
-            }
-        }
-
-        // Final fallback to the first available found item
-        if (!$row) {
-            $stmt = $this->pdo->query(
-                $baseSelect . " WHERE i.report_type = 'found'
-                                  AND i.visibility_status = 'Published'
-                                ORDER BY i.item_id ASC
-                                LIMIT 1"
-            );
-            $row = $stmt->fetch();
-        }
+        $stmt = $this->pdo->prepare(
+            $baseSelect . " WHERE i.item_id = :item_id
+                              AND i.report_type = 'found'
+                              AND i.visibility_status = 'Published'
+                            LIMIT 1"
+        );
+        $stmt->execute([':item_id' => $itemId]);
+        $row = $stmt->fetch();
 
         if (!$row) {
             return null;
@@ -155,15 +133,16 @@ class ClaimItemModel {
         }
 
         return [
-            'id'        => (int)$row['item_id'],
-            'code'      => $row['item_code'],
-            'title'     => $row['title'],
-            'category'  => $row['category_name'] ?? 'Uncategorized',
-            'location'  => $row['location_name'] ?? 'Campus',
-            'date'      => $formattedDate,
-            'custody'   => $custodyText,
-            'status'    => $row['status'],
-            'photo_url' => $row['photo_url'] ?? ''
+            'id'         => (int)$row['item_id'],
+            'code'       => (string)$row['item_code'],
+            'reporterId' => isset($row['reporter_id']) ? (int)$row['reporter_id'] : 0,
+            'title'      => (string)$row['title'],
+            'category'   => (string)($row['category_name'] ?? 'Uncategorized'),
+            'location'   => (string)($row['location_name'] ?? 'Campus'),
+            'date'       => $formattedDate,
+            'custody'    => $custodyText,
+            'status'     => (string)$row['status'],
+            'photo_url'  => (string)($row['photo_url'] ?? '')
         ];
     }
 
@@ -190,15 +169,32 @@ class ClaimItemModel {
     }
 
     public function submitClaim(int $itemId, int $claimantId, string $itemTitle, array $postData, array $fileData): array {
-        $phone  = isset($postData['contact_phone']) ? $this->cleanInput($postData['contact_phone']) : '';
-        $desc   = isset($postData['ownership_proof_desc']) ? $this->cleanInput($postData['ownership_proof_desc']) : '';
-        $slot   = isset($postData['collection_time']) ? $this->cleanInput($postData['collection_time']) : '';
+        $phone  = isset($postData['contact_phone']) ? $this->cleanInput((string)$postData['contact_phone']) : '';
+        $desc   = isset($postData['ownership_proof_desc']) ? $this->cleanInput((string)$postData['ownership_proof_desc']) : '';
+        $slot   = isset($postData['collection_time']) ? $this->cleanInput((string)$postData['collection_time']) : '';
         $agreed = isset($postData['verify_declaration']);
 
         $cleanPhone = str_replace([' ', '-'], '', $phone);
 
         if ($itemId <= 0 || $claimantId <= 0) {
             return ['status' => false, 'message' => 'Invalid item or claimant account. Please reload the page and try again.'];
+        }
+
+        // Prevent claiming an item that this user reported as found
+        $ownerStmt = $this->pdo->prepare(
+            "SELECT reporter_id
+             FROM items
+             WHERE item_id = :item_id
+             LIMIT 1"
+        );
+        $ownerStmt->execute([':item_id' => $itemId]);
+        $reporterId = (int)$ownerStmt->fetchColumn();
+
+        if ($reporterId > 0 && $reporterId === $claimantId) {
+            return [
+                'status'  => false,
+                'message' => 'You cannot submit an ownership claim for an item that you reported as found.'
+            ];
         }
 
         if ($cleanPhone === '' || !preg_match('/^(?:\+8801|01)[3-9]\d{8}$/', $cleanPhone)) {
@@ -218,7 +214,6 @@ class ClaimItemModel {
             return ['status' => false, 'message' => 'You must tick the ownership declaration checkbox before submitting.'];
         }
 
-        // Prevent duplicate active claim by the same student for the same item
         $dupStmt = $this->pdo->prepare(
             "SELECT claim_code
              FROM claims
@@ -239,7 +234,6 @@ class ClaimItemModel {
             ];
         }
 
-        // Validate and upload proof file
         if (!isset($fileData['proof_file']) || $fileData['proof_file']['error'] === UPLOAD_ERR_NO_FILE) {
             return ['status' => false, 'message' => 'Please upload a proof document or reference photo (JPG, PNG, or PDF).'];
         }
@@ -264,7 +258,7 @@ class ClaimItemModel {
             return ['status' => false, 'message' => 'Server error: could not create uploads/claims directory.'];
         }
 
-        $newFileName = 'claim_' . $itemId . '_' . $claimantId . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $newFileName  = 'claim_' . $itemId . '_' . $claimantId . '_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
         $fullSavePath = $uploadDir . $newFileName;
         $dbFilePath   = 'uploads/claims/' . $newFileName;
 
@@ -336,7 +330,7 @@ class ClaimItemModel {
                 $this->pdo->rollBack();
             }
             if (file_exists($fullSavePath)) {
-                unlink($fullSavePath);
+                @unlink($fullSavePath);
             }
             return [
                 'status'  => false,

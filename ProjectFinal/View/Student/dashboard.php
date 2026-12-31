@@ -11,8 +11,10 @@ if (!isset($data)) {
     $data = $model->getDashboardData($sessionUserId, $sessionEmail, $cookieSearch);
 }
 
-function e($value): string {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+if (!function_exists('e')) {
+    function e($value): string {
+        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -39,14 +41,14 @@ function e($value): string {
                 <ul>
                     <li><a href="#PCN">Notifications(<?php echo e($data['notificationCount']); ?>)</a></li>
                     <li><a href="../../controller/student/profileController.php"><?php echo e($data['userName']); ?> (<?php echo e($data['userRole']); ?>)</a></li>
-                    <li><a href="../login.php">Logout</a></li>
+                    <li><a href="../../Controller/Login/logoutController.php">Logout</a></li>
                 </ul>
             </nav>
         </header>
         <div>
             <aside>
                 <nav id="aside_nevigation">
-                    <h1>Portal Nevigation</h1>
+                    <h1>Portal Navigation</h1>
                     <ul>
                         <li><a href="../../controller/student/dashboardController.php">Dashboard</a></li>
                         <li><a href="../../controller/student/itemsBrowseController.php">Browse Listing</a></li>
@@ -70,7 +72,7 @@ function e($value): string {
                     <div id="active_lost_reports">
                         <h2>Active Lost Reports</h2>
                         <h1><?php echo e($data['stats']['activeLost']); ?></h1>
-                        <p>Items Wating for identification</p>
+                        <p>Items Waiting for identification</p>
                         <a href="../../controller/student/reportHistoryController.php">View Active Reports.....</a>
                     </div>
 
@@ -108,6 +110,27 @@ function e($value): string {
                 <div id="PCN">
                     <h1>Pending Claim Notifications</h1>
 
+                    <?php if (!empty($data['dbUnreadCount']) && (int)$data['dbUnreadCount'] > 0): ?>
+                        <p style="margin-bottom: 12px;">
+                            <a href="../../controller/student/dashboardController.php?action=mark_read" style="font-size: 13px; color: #1a73e8; font-weight: 600;">Mark all notifications as read</a>
+                        </p>
+                    <?php endif; ?>
+
+                    <!-- 1. Real-Time Matches for Your Active Lost Reports -->
+                    <?php if (!empty($data['lostItemMatches'])): ?>
+                        <?php foreach ($data['lostItemMatches'] as $match): ?>
+                            <div id="notification" style="margin-bottom: 14px;">
+                                <h1>Real-Time Match Alert: <?php echo e($match['foundTitle']); ?> (<?php echo e($match['foundItemCode']); ?>)</h1>
+                                <h6><?php echo e($match['foundDate']); ?> | Matches Your Lost Report: "<?php echo e($match['lostItemTitle']); ?>"</h6>
+                                <p>Note: "A found item reported at <?php echo e($match['foundLocation']); ?> matches your lost <?php echo e($match['lostItemTitle']); ?> report."</p>
+                                <a href="../../controller/student/claimItemController.php?id=<?php echo e($match['foundItemId']); ?>">
+                                    <button type="button" class="btn-inspect-match" id="btnItemBrowse">Inspect Match</button>
+                                </a>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+
+                    <!-- 2. Saved Search Cookie Alert Match -->
                     <?php if (!empty($data['searchMatchAlert'])): ?>
                         <div id="search_alert_notification" style="background-color: #ecfdf5; border-left: 4px solid #10b981; padding: 16px; border-radius: 4px; margin-bottom: 14px;">
                             <h1 style="font-size: 14px; color: #065f46; margin-bottom: 4px;">
@@ -125,28 +148,32 @@ function e($value): string {
                         </div>
                     <?php endif; ?>
 
+                    <!-- 3. Officer Claim Updates / Other DB Notifications -->
                     <?php if (!empty($data['notifications'])): ?>
                         <?php foreach ($data['notifications'] as $notif): ?>
-                            <div id="notification">
+                            <div id="notification" style="margin-bottom: 14px;">
                                 <h1><?php echo e($notif['title']); ?></h1>
                                 <h6><?php echo e($notif['date']); ?></h6>
                                 <p><?php echo e($notif['note']); ?></p>
                                 <?php if (!empty($notif['id'])): ?>
                                     <a href="../../controller/student/claimItemController.php?id=<?php echo e($notif['id']); ?>">
-                                        <button type="button" id="btnItemBrowse" class="btn-inspect-match">Inspect Match</button>
+                                        <button type="button" class="btn-inspect-match" id="btnItemBrowse">Inspect Match</button>
                                     </a>
                                 <?php else: ?>
                                     <a href="../../controller/student/reportHistoryController.php?tab=claims">
-                                        <button type="button" id="btnItemBrowse" class="btn-inspect-match">View Claims</button>
+                                        <button type="button" class="btn-inspect-match" id="btnItemBrowse">View Claims</button>
                                     </a>
                                 <?php endif; ?>
                             </div>
                         <?php endforeach; ?>
-                    <?php elseif (empty($data['searchMatchAlert'])): ?>
+                    <?php endif; ?>
+
+                    <!-- 4. Empty State when Nothing Matches Yet -->
+                    <?php if (empty($data['lostItemMatches']) && empty($data['searchMatchAlert']) && empty($data['notifications'])): ?>
                         <div id="notification">
-                            <h1>No Pending Notifications</h1>
-                            <h6>Up to date</h6>
-                            <p>You currently have no pending match alerts or claim updates.</p>
+                            <h1>No Match Alerts Yet</h1>
+                            <h6>Real-time monitoring active</h6>
+                            <p>No found items currently match your active lost reports. An alert will appear here automatically as soon as someone posts a matching found item.</p>
                         </div>
                     <?php endif; ?>
                 </div>

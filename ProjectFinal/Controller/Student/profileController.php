@@ -2,13 +2,12 @@
 
 session_start();
 
-/*
-// Uncomment this guard once login.php sets $_SESSION['user_email'] and $_SESSION['role']:
+
 if (!isset($_SESSION['user_email']) || $_SESSION['role'] !== 'student') {
     header("Location: ../../view/login.php?error=" . urlencode("Please login first."));
     exit();
 }
-*/
+
 
 require_once __DIR__ . '/../../model/student/ProfileModel.php';
 

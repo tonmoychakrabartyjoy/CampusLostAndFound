@@ -52,9 +52,9 @@ if ($profile['department'] !== '' && !in_array($profile['department'], $departme
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="../../controller/student/dashboardController.php">Notifications(<?php echo e($profile['notificationCount']); ?>)</a></li>
+                    <li><a href="../../controller/student/dashboardController.php#PCN">Notifications(<?php echo e($profile['notificationCount']); ?>)</a></li>
                     <li><a href="../../controller/student/profileController.php" id="nav_username"><?php echo e($profile['headerName']); ?> (<?php echo e($profile['headerRole']); ?>)</a></li>
-                    <li><a href="../login.php">Logout</a></li>
+                    <li><a href="../../Controller/Login/logoutController.php">Logout</a></li>
                 </ul>
             </nav>
         </header>

@@ -1,3 +1,5 @@
+/* Common CSS for requirements 01 to 04 */
+
 body {
     margin: 0;
     font-family: Arial, sans-serif;
@@ -177,4 +179,10 @@ footer {
     .category-list {
         flex-direction: column;
     }
+}
+
+/* Form validation messages */
+.error-message {
+    color: #b42318;
+    font-weight: bold;
 }

@@ -19,21 +19,25 @@ if (!isset($reports) || !isset($claims)) {
     $actionMsgColor = '#137333';
 }
 
-function e($value): string {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+if (!function_exists('e')) {
+    function e($value): string {
+        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    }
 }
 
-function getStatusBadgeClass(string $status): string {
-    switch ($status) {
-        case 'Resolved':
-            return 'badge_resolved';
-        case 'Approved':
-            return 'badge_found';
-        case 'Rejected':
-        case 'Disposed':
-            return 'badge_lost';
-        default:
-            return 'badge_pending';
+if (!function_exists('getStatusBadgeClass')) {
+    function getStatusBadgeClass(string $status): string {
+        switch ($status) {
+            case 'Resolved':
+                return 'badge_resolved';
+            case 'Approved':
+                return 'badge_found';
+            case 'Rejected':
+            case 'Disposed':
+                return 'badge_lost';
+            default:
+                return 'badge_pending';
+        }
     }
 }
 ?>
@@ -59,9 +63,9 @@ function getStatusBadgeClass(string $status): string {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="../../controller/student/dashboardController.php">Notifications(<?php echo e($user['notificationCount']); ?>)</a></li>
+                    <li><a href="../../controller/student/dashboardController.php#PCN">Notifications(<?php echo e($user['notificationCount']); ?>)</a></li>
                     <li><a href="../../controller/student/profileController.php"><?php echo e($user['userName']); ?> (<?php echo e($user['userRole']); ?>)</a></li>
-                    <li><a href="../login.php">Logout</a></li>
+                    <li><a href="../../Controller/Login/logoutController.php">Logout</a></li>
                 </ul>
             </nav>
         </header>
@@ -145,6 +149,15 @@ function getStatusBadgeClass(string $status): string {
                                             <td><?php echo e($r['date']); ?></td>
                                             <td><span class="badge <?php echo e(getStatusBadgeClass($r['status'])); ?>"><?php echo e($r['status']); ?></span></td>
                                             <td>
+                                                <?php if (!in_array($r['status'], ['Resolved', 'Disposed', 'Approved'], true)): ?>
+                                                    <?php
+                                                        $editController = ($r['type'] === 'Found')
+                                                            ? 'reportFoundController.php'
+                                                            : 'reportLostController.php';
+                                                    ?>
+                                                    <a href="../../controller/student/<?php echo $editController; ?>?edit=<?php echo e($r['id']); ?>" class="btn_action btn_resolve" style="text-decoration: none; display: inline-block;">Edit</a>
+                                                <?php endif; ?>
+
                                                 <?php if ($r['status'] !== 'Resolved' && $r['status'] !== 'Disposed'): ?>
                                                     <form method="post" action="../../controller/student/reportHistoryController.php" style="display: inline;">
                                                         <input type="hidden" name="action" value="resolve_report">

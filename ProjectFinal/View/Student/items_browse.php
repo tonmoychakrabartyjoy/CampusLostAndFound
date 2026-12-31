@@ -23,8 +23,10 @@ if (!isset($items)) {
     $alertCount       = 0;
 }
 
-function e($value): string {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+if (!function_exists('e')) {
+    function e($value): string {
+        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -49,9 +51,9 @@ function e($value): string {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="#alert_banner">Notifications(<?php echo e($user['notificationCount']); ?>)</a></li>
+                    <li><a href="../../controller/student/dashboardController.php#PCN">Notifications(<?php echo e($user['notificationCount']); ?>)</a></li>
                     <li><a href="../../controller/student/profileController.php"><?php echo e($user['userName']); ?> (<?php echo e($user['userRole']); ?>)</a></li>
-                    <li><a href="../login.php">Logout</a></li>
+                    <li><a href="../../Controller/Login/logoutController.php">Logout</a></li>
                 </ul>
             </nav>
         </header>
@@ -165,6 +167,9 @@ function e($value): string {
                     <?php endif; ?>
 
                     <?php for ($i = 0; $i < $totalItems; $i++): ?>
+                        <?php
+                            $isOwnPost = ((int)($items[$i]['reporterId'] ?? 0) === (int)($user['id'] ?? -1));
+                        ?>
                         <div class="item-card">
                             <span class="status-badge <?php echo e($items[$i]['badgeClass']); ?>"><?php echo e($items[$i]['status']); ?></span>
                             <div class="card-img-wrapper">
@@ -183,7 +188,13 @@ function e($value): string {
                                 </div>
                                 <p class="item-description"><?php echo e($items[$i]['description']); ?></p>
                                 <div class="card-actions">
-                                    <?php if ($items[$i]['status'] === 'Found'): ?>
+                                    <?php if ($isOwnPost): ?>
+                                        <?php if ($items[$i]['status'] === 'Found'): ?>
+                                            <a href="../../controller/student/reportFoundController.php?edit=<?php echo e($items[$i]['id']); ?>" class="btn btn-secondary">Your Found Post (Edit)</a>
+                                        <?php else: ?>
+                                            <a href="../../controller/student/reportLostController.php?edit=<?php echo e($items[$i]['id']); ?>" class="btn btn-secondary">Your Lost Post (Edit)</a>
+                                        <?php endif; ?>
+                                    <?php elseif ($items[$i]['status'] === 'Found'): ?>
                                         <a href="../../controller/student/claimItemController.php?id=<?php echo e($items[$i]['id']); ?>" class="btn btn-primary">Claim Item</a>
                                     <?php else: ?>
                                         <a href="../../controller/student/reportFoundController.php" class="btn btn-secondary" style="width: 100%;">I Found This</a>
