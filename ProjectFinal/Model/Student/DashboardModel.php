@@ -47,17 +47,6 @@ class DashboardModel {
         }
 
         if (!$user) {
-            $stmt = $this->pdo->query(
-                "SELECT id, full_name, email, role
-                 FROM users
-                 WHERE role = 'student'
-                 ORDER BY id ASC
-                 LIMIT 1"
-            );
-            $user = $stmt->fetch();
-        }
-
-        if (!$user) {
             return [
                 'id'       => 0,
                 'userName' => 'Student',

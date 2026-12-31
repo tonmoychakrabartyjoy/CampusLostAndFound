@@ -26,7 +26,7 @@ class ProfileModel {
 
         if ($userId !== null && $userId > 0) {
             $stmt = $this->pdo->prepare(
-                "SELECT id, campus_id, full_name, email, role, department, phone, notify_reports, status
+                "SELECT *
                  FROM users
                  WHERE id = :id
                  LIMIT 1"
@@ -35,23 +35,12 @@ class ProfileModel {
             $user = $stmt->fetch();
         } elseif ($email !== null && $email !== '') {
             $stmt = $this->pdo->prepare(
-                "SELECT id, campus_id, full_name, email, role, department, phone, notify_reports, status
+                "SELECT *
                  FROM users
                  WHERE email = :email
                  LIMIT 1"
             );
             $stmt->execute([':email' => $email]);
-            $user = $stmt->fetch();
-        }
-
-        if (!$user) {
-            $stmt = $this->pdo->query(
-                "SELECT id, campus_id, full_name, email, role, department, phone, notify_reports, status
-                 FROM users
-                 WHERE role = 'student'
-                 ORDER BY id ASC
-                 LIMIT 1"
-            );
             $user = $stmt->fetch();
         }
 
@@ -64,30 +53,45 @@ class ProfileModel {
                 'initials'          => 'ST',
                 'fullName'          => 'Unknown User',
                 'studentId'         => 'N/A',
-                'department'        => 'Computer Science & Engineering (CSE)',
-                'email'             => 'N/A',
+                'department'        => '',
+                'email'             => '',
                 'phone'             => '',
-                'status'            => 'Active (Good Standing)',
-                'emailAlerts'       => true
+                'status'            => 'Inactive',
+                'emailAlerts'       => false
             ];
         }
 
         $uid = (int)$user['id'];
-        $unreadCount = $this->getUnreadNotificationCount($uid);
+        $notifStmt = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM notifications n
+             LEFT JOIN notification_reads nr
+                 ON n.notification_id = nr.notification_id AND nr.user_id = :read_uid
+             WHERE (n.user_id = :target_uid OR n.user_id IS NULL)
+               AND nr.notification_id IS NULL"
+        );
+        $notifStmt->execute([
+            ':read_uid'   => $uid,
+            ':target_uid' => $uid
+        ]);
+        $unreadCount = (int)$notifStmt->fetchColumn();
 
         $fullName  = trim((string)$user['full_name']);
         $nameParts = preg_split('/\s+/', $fullName);
-        $firstName = !empty($nameParts[0]) ? $nameParts[0] : $fullName;
+        $firstName = !empty($nameParts[0]) ? $nameParts[0] : 'Student';
 
-        $initials = strtoupper(substr($nameParts[0] ?? 'S', 0, 1));
-        if (isset($nameParts[1]) && $nameParts[1] !== '') {
-            $initials .= strtoupper(substr($nameParts[1], 0, 1));
+        $initials = '';
+        foreach (array_slice($nameParts, 0, 2) as $part) {
+            if ($part !== '') {
+                $initials .= strtoupper(substr($part, 0, 1));
+            }
+        }
+        if ($initials === '') {
+            $initials = 'ST';
         }
 
-        $rawDept = trim((string)($user['department'] ?? ''));
-        $department = $this->departmentMap[strtoupper($rawDept)] ?? ($rawDept !== '' ? $rawDept : 'Computer Science & Engineering (CSE)');
-
-        $statusLabel = ($user['status'] === 'Active') ? 'Active (Good Standing)' : 'Deactivated';
+        $rawStatus   = (string)($user['status'] ?? 'Active');
+        $statusLabel = ($rawStatus === 'Active') ? 'Active (Good Standing)' : $rawStatus;
 
         return [
             'id'                => $uid,
@@ -97,11 +101,11 @@ class ProfileModel {
             'initials'          => $initials,
             'fullName'          => $fullName,
             'studentId'         => (string)($user['campus_id'] ?? 'N/A'),
-            'department'        => $department,
-            'email'             => (string)$user['email'],
+            'department'        => (string)($user['department'] ?? ''),
+            'email'             => (string)($user['email'] ?? ''),
             'phone'             => (string)($user['phone'] ?? ''),
             'status'            => $statusLabel,
-            'emailAlerts'       => ((int)$user['notify_reports'] === 1)
+            'emailAlerts'       => isset($user['email_alerts']) ? (bool)$user['email_alerts'] : true
         ];
     }
 

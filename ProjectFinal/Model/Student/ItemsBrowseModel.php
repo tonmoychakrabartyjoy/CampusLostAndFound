@@ -13,37 +13,27 @@ class ItemsBrowseModel {
         $this->pdo =$db->getConnection();
     }
 
-    public function getUserInfo(?int $userId = null, ?string $email = null, int $alertCount = 0): array {$user = false;
+    public function getUserInfo(?int $userId = null, ?string $email = null, int $alertCount = 0): array {
+        $user = false;
 
-        if ($userId !== null &&$userId > 0) {
-            $stmt =$this->pdo->prepare(
+        if ($userId !== null && $userId > 0) {
+            $stmt = $this->pdo->prepare(
                 "SELECT id, full_name, email, role
                  FROM users
                  WHERE id = :id
                  LIMIT 1"
             );
-            $stmt->execute([':id' =>$userId]);
-            $user =$stmt->fetch();
-        } elseif ($email !== null &&$email !== '') {
-            $stmt =$this->pdo->prepare(
+            $stmt->execute([':id' => $userId]);
+            $user = $stmt->fetch();
+        } elseif ($email !== null && $email !== '') {
+            $stmt = $this->pdo->prepare(
                 "SELECT id, full_name, email, role
                  FROM users
                  WHERE email = :email
                  LIMIT 1"
             );
-            $stmt->execute([':email' =>$email]);
-            $user =$stmt->fetch();
-        }
-
-        if (!$user) {
-            $stmt =$this->pdo->query(
-                "SELECT id, full_name, email, role
-                 FROM users
-                 WHERE role = 'student'
-                 ORDER BY id ASC
-                 LIMIT 1"
-            );
-            $user =$stmt->fetch();
+            $stmt->execute([':email' => $email]);
+            $user = $stmt->fetch();
         }
 
         if (!$user) {
@@ -71,13 +61,13 @@ class ItemsBrowseModel {
         $dbUnread = (int)$notifStmt->fetchColumn();
 
         $nameParts = explode(' ', trim((string)$user['full_name']));
-        $firstName =$nameParts[0] !== '' ? $nameParts[0] : (string)$user['full_name'];
+        $firstName = $nameParts[0] !== '' ? $nameParts[0] : (string)$user['full_name'];
 
         return [
             'id'                => $uid,
             'userName'          => $firstName,
             'userRole'          => ucfirst((string)$user['role']),
-            'notificationCount' => $dbUnread +$alertCount
+            'notificationCount' => $dbUnread + $alertCount
         ];
     }
 

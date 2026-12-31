@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../controller/student/student_auth.php';
 if (!isset($items)) {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
