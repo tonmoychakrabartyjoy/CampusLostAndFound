@@ -65,7 +65,7 @@ if (!function_exists('e')) {
                     <select id="login-role" name="role" required>
                         <option value="" <?php if ($oldRole === '') echo 'selected'; ?>>Choose your role</option>
                         <option value="student" <?php if ($oldRole === 'student') echo 'selected'; ?>>Student</option>
-                        <option value="staff" <?php if ($oldRole === 'staff') echo 'selected'; ?>>Staff</option>
+                        <option value="teacher" <?php if (in_array($oldRole, ['teacher', 'staff', 'faculty'], true)) echo 'selected'; ?>>Teacher / Faculty</option>
                         <option value="security" <?php if ($oldRole === 'security') echo 'selected'; ?>>Security Officer</option>
                         <option value="admin" <?php if ($oldRole === 'admin') echo 'selected'; ?>>Administrator</option>
                     </select>

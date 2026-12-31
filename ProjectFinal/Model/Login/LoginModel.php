@@ -9,7 +9,7 @@ require_once $dbPath;
 class LoginModel {
     private PDO $pdo;
 
-    private array $allowedRoles = ['student', 'staff', 'security', 'admin'];
+    private array $allowedRoles = ['student', 'teacher', 'staff', 'faculty', 'security', 'admin'];
 
     public function __construct() {
         $db = new Database();
@@ -18,6 +18,14 @@ class LoginModel {
 
     public function cleanInput(string $data): string {
         return stripslashes(trim($data));
+    }
+
+    private function normalizeRole(string $role): string {
+        $clean = strtolower(trim($role));
+        if (in_array($clean, ['staff', 'teacher', 'faculty'], true)) {
+            return 'teacher';
+        }
+        return $clean;
     }
 
     public function authenticate(string $rawLoginId, string $password, string $rawRole): array {
@@ -86,7 +94,7 @@ class LoginModel {
                 ];
             }
 
-            if (strtolower((string)$user['role']) !== $role) {
+            if ($this->normalizeRole((string)$user['role']) !== $this->normalizeRole($role)) {
                 return [
                     'status'  => false,
                     'message' => 'Selected role does not match this account.'
