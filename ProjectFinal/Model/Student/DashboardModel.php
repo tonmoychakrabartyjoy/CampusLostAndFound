@@ -9,6 +9,15 @@ require_once $dbPath;
 class DashboardModel {
     private PDO $pdo;
 
+    private array $stopWords = [
+        'the', 'and', 'for', 'with', 'from', 'this', 'that', 'near', 'room',
+        'lost', 'found', 'item', 'items', 'left', 'inside', 'campus', 'aiub',
+        'building', 'floor', 'color', 'black', 'white', 'blue', 'red', 'green',
+        'navy', 'grey', 'gray', 'silver', 'gold', 'dark', 'light', 'small',
+        'large', 'new', 'old', 'very', 'some', 'have', 'has', 'was', 'were',
+        'are', 'its', 'your', 'mine', 'please', 'help', 'desk', 'study', 'area'
+    ];
+
     public function __construct() {
         $db = new Database();
         $this->pdo = $db->getConnection();
@@ -56,13 +65,13 @@ class DashboardModel {
             ];
         }
 
-        $nameParts = explode(' ', trim($user['full_name']));
-        $firstName = $nameParts[0] !== '' ? $nameParts[0] : $user['full_name'];
+        $nameParts = explode(' ', trim((string)$user['full_name']));
+        $firstName = $nameParts[0] !== '' ? $nameParts[0] : (string)$user['full_name'];
 
         return [
             'id'       => (int)$user['id'],
             'userName' => $firstName,
-            'userRole' => ucfirst($user['role'])
+            'userRole' => ucfirst((string)$user['role'])
         ];
     }
 
@@ -114,51 +123,187 @@ class DashboardModel {
         $user = $this->getCurrentUser($userId, $email);
         $uid  = (int)$user['id'];
 
-        // 1. Live activity counters for this user
-        $stats = $this->getUserStats($uid);
+        $stats           = $this->getUserStats($uid);
+        $dbUnreadCount   = $this->getUnreadNotificationCount($uid);
+        $announcement    = $this->getLatestAnnouncement();
+        $lostItemMatches = $this->getRealTimeLostItemMatches($uid);
+        $notifications   = $this->getUserNotifications($uid);
 
-        // 2. Unread notification count
-        $unreadCount = $this->getUnreadNotificationCount($uid);
+        // Collect matched found item IDs to avoid duplicate notification counting
+        $listedFoundIds = [];
+        foreach ($lostItemMatches as $m) {
+            $listedFoundIds[] = (int)$m['foundItemId'];
+        }
+        foreach ($notifications as $n) {
+            if (!empty($n['id'])) {
+                $listedFoundIds[] = (int)$n['id'];
+            }
+        }
 
-        // 3. Latest system / campus announcement
-        $announcement = $this->getLatestAnnouncement();
-
-        // 4. User-specific claim & match notifications
-        $notifications = $this->getUserNotifications($uid);
-
-        // 5. Saved search query (cookie first, fallback to saved_searches table)
         $lastSearchQuery = $this->validateSearchQuery($cookieSearchQuery);
         if ($lastSearchQuery === '') {
             $lastSearchQuery = $this->getLatestSavedSearch($uid);
         }
 
-        $searchMatchAlert = $this->findFoundMatchForQuery($lastSearchQuery);
+        $searchMatchAlert = $this->findFoundMatchForQuery($lastSearchQuery, $uid);
 
-        // Add 1 to header badge if the search alert points to a found item not already listed
-        if ($searchMatchAlert !== null) {
-            $alreadyListed = false;
-            foreach ($notifications as $n) {
-                if ((int)$n['id'] === (int)$searchMatchAlert['id']) {
-                    $alreadyListed = true;
-                    break;
-                }
-            }
-            if (!$alreadyListed) {
-                $unreadCount++;
-            }
+        $totalBadgeCount = $dbUnreadCount + count($lostItemMatches);
+        if ($searchMatchAlert !== null && !in_array((int)$searchMatchAlert['id'], $listedFoundIds, true)) {
+            $totalBadgeCount++;
         }
 
         return [
             'userId'            => $uid,
             'userName'          => $user['userName'],
             'userRole'          => $user['userRole'],
-            'notificationCount' => $unreadCount,
+            'dbUnreadCount'     => $dbUnreadCount,
+            'notificationCount' => $totalBadgeCount,
             'stats'             => $stats,
             'announcement'      => $announcement,
+            'lostItemMatches'   => $lostItemMatches,
             'notifications'     => $notifications,
             'lastSearchQuery'   => $lastSearchQuery,
             'searchMatchAlert'  => $searchMatchAlert
         ];
+    }
+
+    private function extractKeywords(string $text): array {
+        $clean = strtolower(preg_replace('/[^a-z0-9\s]/i', ' ', $text));
+        $parts = preg_split('/\s+/', trim($clean));
+        $keywords = [];
+
+        foreach ($parts as $word) {
+            if ($word === '') {
+                continue;
+            }
+            if ((strlen($word) >= 3 || $word === 'id') && !in_array($word, $this->stopWords, true)) {
+                $keywords[$word] = true;
+            }
+        }
+
+        return array_keys($keywords);
+    }
+
+    private function getRealTimeLostItemMatches(int $uid): array {
+        if ($uid <= 0) {
+            return [];
+        }
+
+        // 1. Fetch this user's active LOST reports
+        $lostStmt = $this->pdo->prepare(
+            "SELECT i.item_id,
+                    i.item_code,
+                    i.title,
+                    i.description,
+                    i.category_id,
+                    i.location_id
+             FROM items i
+             WHERE i.reporter_id = :uid
+               AND i.report_type = 'lost'
+               AND i.status IN ('Active', 'Pending Verification')
+             ORDER BY i.created_at DESC, i.item_id DESC"
+        );
+        $lostStmt->execute([':uid' => $uid]);
+        $lostItems = $lostStmt->fetchAll();
+
+        if (empty($lostItems)) {
+            return [];
+        }
+
+        // 2. Fetch published FOUND items posted by OTHER users
+        $foundStmt = $this->pdo->prepare(
+            "SELECT i.item_id,
+                    i.item_code,
+                    i.title,
+                    i.description,
+                    i.category_id,
+                    i.location_id,
+                    i.event_date,
+                    i.created_at,
+                    c.category_name,
+                    l.location_name
+             FROM items i
+             LEFT JOIN categories c ON i.category_id = c.category_id
+             LEFT JOIN locations l ON i.location_id = l.location_id
+             WHERE i.report_type = 'found'
+               AND i.visibility_status = 'Published'
+               AND i.status IN ('Active', 'In Custody', 'Pending Verification')
+               AND (i.reporter_id IS NULL OR i.reporter_id <> :uid)
+             ORDER BY i.created_at DESC, i.item_id DESC"
+        );
+        $foundStmt->execute([':uid' => $uid]);
+        $foundItems = $foundStmt->fetchAll();
+
+        if (empty($foundItems)) {
+            return [];
+        }
+
+        $matches = [];
+        $seenFoundIds = [];
+
+        foreach ($lostItems as $lost) {
+            $lostTitleKeywords = $this->extractKeywords((string)$lost['title']);
+            $lostAllText = strtolower((string)$lost['title'] . ' ' . (string)($lost['description'] ?? ''));
+
+            foreach ($foundItems as $found) {
+                $foundId = (int)$found['item_id'];
+                if (isset($seenFoundIds[$foundId])) {
+                    continue;
+                }
+
+                $foundTitleKeywords = $this->extractKeywords((string)$found['title']);
+                $foundAllText = strtolower((string)$found['title'] . ' ' . (string)($found['description'] ?? ''));
+
+                $isMatched = false;
+
+                // Check if any keyword from the user's lost item title appears in the found item
+                foreach ($lostTitleKeywords as $kw) {
+                    if ($kw === 'id') {
+                        if (preg_match('/\bid\b/', $foundAllText)) {
+                            $isMatched = true;
+                            break;
+                        }
+                    } elseif (strpos($foundAllText, $kw) !== false) {
+                        $isMatched = true;
+                        break;
+                    }
+                }
+
+                // Reverse check: if any keyword from the found item title appears in the lost item
+                if (!$isMatched) {
+                    foreach ($foundTitleKeywords as $kw) {
+                        if ($kw === 'id') {
+                            if (preg_match('/\bid\b/', $lostAllText)) {
+                                $isMatched = true;
+                                break;
+                            }
+                        } elseif (strpos($lostAllText, $kw) !== false) {
+                            $isMatched = true;
+                            break;
+                        }
+                    }
+                }
+
+                if ($isMatched) {
+                    $seenFoundIds[$foundId] = true;
+                    $rawDate = $found['event_date'] ?: $found['created_at'];
+                    $formattedDate = $rawDate ? date('j M Y', strtotime($rawDate)) : 'Recent';
+
+                    $matches[] = [
+                        'foundItemId'    => $foundId,
+                        'foundItemCode'  => (string)$found['item_code'],
+                        'foundTitle'     => (string)$found['title'],
+                        'foundLocation'  => (string)($found['location_name'] ?? 'Campus'),
+                        'foundCategory'  => (string)($found['category_name'] ?? 'Uncategorized'),
+                        'foundDate'      => 'Logged: ' . $formattedDate,
+                        'lostItemTitle'  => (string)$lost['title'],
+                        'lostItemCode'   => (string)$lost['item_code']
+                    ];
+                }
+            }
+        }
+
+        return $matches;
     }
 
     private function getUserStats(int $uid): array {
@@ -286,6 +431,7 @@ class DashboardModel {
             return [];
         }
 
+        // Only show claim_update alerts, or match_alert rows whose related found item still exists & is active
         $stmt = $this->pdo->prepare(
             "SELECT n.notification_id,
                     n.related_item_id,
@@ -294,8 +440,18 @@ class DashboardModel {
                     n.type,
                     n.created_at
              FROM notifications n
+             LEFT JOIN items i ON n.related_item_id = i.item_id
              WHERE n.user_id = :uid
-               AND n.type IN ('match_alert', 'claim_update')
+               AND (
+                   n.type = 'claim_update'
+                   OR (
+                       n.type = 'match_alert'
+                       AND i.item_id IS NOT NULL
+                       AND i.report_type = 'found'
+                       AND i.visibility_status = 'Published'
+                       AND i.status IN ('Active', 'In Custody', 'Pending Verification')
+                   )
+               )
              ORDER BY n.created_at DESC, n.notification_id DESC
              LIMIT 5"
         );
@@ -308,17 +464,17 @@ class DashboardModel {
             $results[] = [
                 'notification_id' => (int)$row['notification_id'],
                 'id'              => $row['related_item_id'] !== null ? (int)$row['related_item_id'] : 0,
-                'title'           => $row['title'],
+                'title'           => (string)$row['title'],
                 'date'            => 'Logged: ' . $loggedDate,
-                'note'            => 'Note: "' . $row['message'] . '"',
-                'type'            => $row['type']
+                'note'            => 'Note: "' . (string)$row['message'] . '"',
+                'type'            => (string)$row['type']
             ];
         }
 
         return $results;
     }
 
-    public function findFoundMatchForQuery(string $lastSearchQuery): ?array {
+    public function findFoundMatchForQuery(string $lastSearchQuery, int $excludeUserId = 0): ?array {
         $q = strtolower(trim($lastSearchQuery));
         if ($q === '') {
             return null;
@@ -361,9 +517,12 @@ class DashboardModel {
                 WHERE i.report_type = 'found'
                   AND i.visibility_status = 'Published'
                   AND i.status IN ('Active', 'In Custody', 'Pending Verification')
+                  AND (i.reporter_id IS NULL OR i.reporter_id <> :exclude_uid)
                   AND (" . implode(' OR ', $conditions) . ")
                 ORDER BY i.created_at DESC, i.item_id DESC
                 LIMIT 1";
+
+        $params[':exclude_uid'] = $excludeUserId;
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
@@ -378,16 +537,33 @@ class DashboardModel {
 
         return [
             'id'          => (int)$row['item_id'],
-            'title'       => $row['title'],
-            'category'    => $row['category_name'] ?? 'Uncategorized',
-            'location'    => $row['location_name'] ?? 'Campus',
+            'title'       => (string)$row['title'],
+            'category'    => (string)($row['category_name'] ?? 'Uncategorized'),
+            'location'    => (string)($row['location_name'] ?? 'Campus'),
             'date'        => $formattedDate,
-            'description' => $row['description'] ?? ''
+            'description' => (string)($row['description'] ?? '')
         ];
     }
 
     public function validateSearchQuery(string $rawQuery): string {
         return stripslashes(trim($rawQuery));
+    }
+
+    public function markAllNotificationsRead(int $uid): void {
+        if ($uid <= 0) {
+            return;
+        }
+
+        $stmt = $this->pdo->prepare(
+            "INSERT IGNORE INTO notification_reads (notification_id, user_id)
+             SELECT n.notification_id, :insert_uid
+             FROM notifications n
+             WHERE n.user_id = :target_uid OR n.user_id IS NULL"
+        );
+        $stmt->execute([
+            ':insert_uid' => $uid,
+            ':target_uid' => $uid
+        ]);
     }
 }
 

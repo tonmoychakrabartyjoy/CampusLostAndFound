@@ -28,6 +28,7 @@ if (searchForm) {
     });
 }
 
+
 // Public Home Page: Category shortcut buttons.
 var categoryButtons = document.querySelectorAll(".category-button");
 
@@ -62,6 +63,11 @@ for (var j = 0; j < categoryButtons.length; j++) {
     });
 }
 
+
+// Login Page: Authentication is handled by PHP.
+// Do not prevent the login form from submitting to loginController.php.
+
+
 // Registration Page: Check that both password fields match.
 var registerForm = document.getElementById("register-form");
 
@@ -77,6 +83,48 @@ if (registerForm) {
         } else {
             alert("Registration form is valid. Saving a real account requires a backend.");
             registerForm.reset();
+        }
+    });
+}
+
+
+// Password Recovery Page: Request a reset token.
+var requestTokenButton = document.getElementById("request-token-button");
+
+if (requestTokenButton) {
+    requestTokenButton.addEventListener("click", function () {
+        var email = document.getElementById("recovery-email");
+
+        if (email.value === "") {
+            alert("Please enter your institutional email.");
+        } else if (email.checkValidity() === false) {
+            alert("Please enter a valid email address.");
+        } else {
+            alert("Email accepted for this demonstration. A real reset token must be sent by a backend service.");
+        }
+    });
+}
+
+
+// Password Recovery Page: Validate token field and new password fields.
+var recoveryForm = document.getElementById("recovery-form");
+
+if (recoveryForm) {
+    recoveryForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        var email = document.getElementById("recovery-email").value;
+        var token = document.getElementById("security-token").value;
+        var newPassword = document.getElementById("new-password").value;
+        var confirmPassword = document.getElementById("confirm-new-password").value;
+
+        if (email === "" || token === "" || newPassword === "" || confirmPassword === "") {
+            alert("Please fill in all required fields.");
+        } else if (newPassword !== confirmPassword) {
+            alert("New Password and Confirm New Password do not match.");
+        } else {
+            alert("The form is valid. Real token verification and password update require a backend service.");
+            recoveryForm.reset();
         }
     });
 }

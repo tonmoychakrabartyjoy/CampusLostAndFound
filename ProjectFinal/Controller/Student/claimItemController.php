@@ -2,13 +2,12 @@
 
 session_start();
 
-/*
-// Uncomment this guard once your login session is connected across all pages:
+
 if (!isset($_SESSION['user_email']) || $_SESSION['role'] !== 'student') {
     header("Location: ../../view/login.php?error=" . urlencode("Please login first."));
     exit();
 }
-*/
+
 
 require_once __DIR__ . '/../../model/student/ClaimItemModel.php';
 

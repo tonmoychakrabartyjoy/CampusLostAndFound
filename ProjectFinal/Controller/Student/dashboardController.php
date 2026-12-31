@@ -2,13 +2,12 @@
 
 session_start();
 
-/*
-// Uncomment this guard once login.php sets $_SESSION['user_id'] / $_SESSION['user_email'] / $_SESSION['role']:
+
 if (!isset($_SESSION['user_email']) || $_SESSION['role'] !== 'student') {
     header("Location: ../../view/login.php?error=" . urlencode("Please login first."));
     exit();
 }
-*/
+
 
 require_once __DIR__ . '/../../model/student/DashboardModel.php';
 
@@ -30,6 +29,16 @@ if (isset($_GET['q'])) {
         header('Location: itemsBrowseController.php?q=' . urlencode($searchQuery));
         exit();
     }
+}
+
+// <-- ADDED: Handles clicking "Mark all notifications as read"
+if (isset($_GET['action']) && $_GET['action'] === 'mark_read') {
+    $currentUser = $dashboardModel->getCurrentUser($sessionUserId, $sessionEmail);
+    if ((int)$currentUser['id'] > 0) {
+        $dashboardModel->markAllNotificationsRead((int)$currentUser['id']);
+    }
+    header('Location: dashboardController.php#PCN');
+    exit();
 }
 
 $cookieSearchQuery = isset($_COOKIE['clf_last_search'])

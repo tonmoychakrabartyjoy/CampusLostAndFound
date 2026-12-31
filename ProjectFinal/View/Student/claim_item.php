@@ -4,10 +4,10 @@ if (!isset($claimant) || !array_key_exists('item', get_defined_vars())) {
         session_start();
     }
     require_once __DIR__ . '/../../model/student/ClaimItemModel.php';
-    $claimModel = new ClaimItemModel();
+    $claimModel    = new ClaimItemModel();
     $sessionUserId = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
     $sessionEmail  = isset($_SESSION['user_email']) ? (string)$_SESSION['user_email'] : null;
-    $itemId = isset($_GET['id']) ? (int)$_GET['id'] : 1;
+    $itemId        = isset($_GET['id']) ? (int)$_GET['id'] : 1;
 
     $claimant       = $claimModel->getClaimantInfo($sessionUserId, $sessionEmail);
     $item           = $claimModel->getItemById($itemId);
@@ -18,8 +18,10 @@ if (!isset($claimant) || !array_key_exists('item', get_defined_vars())) {
     $oldSlot        = '';
 }
 
-function e($value): string {
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+if (!function_exists('e')) {
+    function e($value): string {
+        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -44,9 +46,9 @@ function e($value): string {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="#">Notifications(<?php echo e($claimant['notificationCount']); ?>)</a></li>
+                    <li><a href="../../controller/student/dashboardController.php#PCN">Notifications(<?php echo e($claimant['notificationCount']); ?>)</a></li>
                     <li><a href="../../controller/student/profileController.php"><?php echo e($claimant['headerName']); ?> (<?php echo e($claimant['headerRole']); ?>)</a></li>
-                    <li><a href="../login.php">Logout</a></li>
+                    <li><a href="../../Controller/Login/logoutController.php">Logout</a></li>
                 </ul>
             </nav>
         </header>

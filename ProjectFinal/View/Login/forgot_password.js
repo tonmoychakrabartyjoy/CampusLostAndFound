@@ -33,7 +33,7 @@ if (requestTokenBtn) {
 
 if (recoveryForm) {
     recoveryForm.addEventListener("submit", function (event) {
-        var activeBtn = document.activeElement;
+        var activeBtn = event.submitter || document.activeElement;
         if (activeBtn && activeBtn.id === "request-token-button") {
             return true;
         }

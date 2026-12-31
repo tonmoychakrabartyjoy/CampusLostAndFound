@@ -2,13 +2,12 @@
 
 session_start();
 
-/*
-// Uncomment this guard once login.php sets $_SESSION['user_email'] and $_SESSION['role']:
+
 if (!isset($_SESSION['user_email']) || $_SESSION['role'] !== 'student') {
     header("Location: ../../view/login.php?error=" . urlencode("Please login first."));
     exit();
 }
-*/
+
 
 require_once __DIR__ . '/../../model/student/ItemsBrowseModel.php';
 
@@ -85,7 +84,6 @@ if ($action === 'clear_all') {
 
         $browseModel->saveUserSearch($uid, $searchQuery, $selectedCategory, $selectedLocation, $selectedType);
     } else {
-        // Fallback to MySQL saved_searches if cookies are empty
         if (empty($savedFilters) && $lastSearchQuery === '') {
             $dbSaved = $browseModel->getLatestSavedSearch($uid);
             if ($dbSaved !== null) {
@@ -104,7 +102,7 @@ if ($action === 'clear_all') {
 
 $categories    = $browseModel->getActiveCategories();
 $locations     = $browseModel->getActiveLocations();
-$matchedAlerts = $browseModel->getMatchingFoundAlerts($lastSearchQuery);
+$matchedAlerts = $browseModel->getMatchingFoundAlerts($lastSearchQuery, $uid);
 $alertCount    = count($matchedAlerts);
 
 $user       = $browseModel->getUserInfo($sessionUserId, $sessionEmail, $alertCount);
