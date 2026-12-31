@@ -38,17 +38,6 @@ class ClaimItemModel {
         }
 
         if (!$user) {
-            $stmt = $this->pdo->query(
-                "SELECT id, campus_id, full_name, email, role, phone
-                 FROM users
-                 WHERE role = 'student'
-                 ORDER BY id ASC
-                 LIMIT 1"
-            );
-            $user = $stmt->fetch();
-        }
-
-        if (!$user) {
             return [
                 'id'                => 0,
                 'headerName'        => 'Student',

@@ -44,17 +44,6 @@ class ReportHistoryModel {
         }
 
         if (!$user) {
-            $stmt = $this->pdo->query(
-                "SELECT id, full_name, email, role
-                 FROM users
-                 WHERE role = 'student'
-                 ORDER BY id ASC
-                 LIMIT 1"
-            );
-            $user = $stmt->fetch();
-        }
-
-        if (!$user) {
             return [
                 'id'                => 0,
                 'userName'          => 'Student',
@@ -64,7 +53,19 @@ class ReportHistoryModel {
         }
 
         $uid = (int)$user['id'];
-        $unreadCount = $this->getUnreadNotificationCount($uid);
+        $notifStmt = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM notifications n
+             LEFT JOIN notification_reads nr
+                 ON n.notification_id = nr.notification_id AND nr.user_id = :read_uid
+             WHERE (n.user_id = :target_uid OR n.user_id IS NULL)
+               AND nr.notification_id IS NULL"
+        );
+        $notifStmt->execute([
+            ':read_uid'   => $uid,
+            ':target_uid' => $uid
+        ]);
+        $unreadCount = (int)$notifStmt->fetchColumn();
 
         $nameParts = preg_split('/\s+/', trim((string)$user['full_name']));
         $firstName = !empty($nameParts[0]) ? $nameParts[0] : (string)$user['full_name'];

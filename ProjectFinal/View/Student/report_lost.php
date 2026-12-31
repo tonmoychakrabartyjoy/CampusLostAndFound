@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../../controller/student/student_auth.php';
 if (!isset($user) || !isset($categories) || !isset($locations)) {
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
@@ -52,7 +53,8 @@ if (!function_exists('e')) {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="../../controller/student/dashboardController.php#PCN">Notifications(<?php echo e($user['notificationCount']); ?>)</a></li>                    <li><a href="../../controller/student/profileController.php"><?php echo e($user['userName']); ?> (<?php echo e($user['userRole']); ?>)</a></li>
+                    <li><a href="../../controller/student/dashboardController.php#PCN">Notifications(<?php echo e($user['notificationCount']); ?>)</a></li>                    
+                    <li><a href="../../controller/student/profileController.php"><?php echo e($user['userName']); ?> (<?php echo e($user['userRole']); ?>)</a></li>
                     <li><a href="../../Controller/Login/logoutController.php">Logout</a></li>
                 </ul>
             </nav>
