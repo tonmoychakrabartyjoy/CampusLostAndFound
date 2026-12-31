@@ -1,12 +1,17 @@
-let lostReports = [];
-
 window.onload = function () {
     setupDescriptionCounter();
     setupFormResetHandler();
 };
 
+function getLocalTodayString() {
+    let now   = new Date();
+    let year  = now.getFullYear();
+    let month = String(now.getMonth() + 1).padStart(2, "0");
+    let day   = String(now.getDate()).padStart(2, "0");
+    return year + "-" + month + "-" + day;
+}
+
 function validateLostForm(event) {
-    event.preventDefault();
     resetFieldBorders();
 
     let itemNameInput = document.getElementById("item_name");
@@ -25,43 +30,51 @@ function validateLostForm(event) {
     let timeVal  = timeInput.value;
 
     let msg = document.getElementById("msg");
+    msg.innerText = "";
 
     if (itemName.length < 3) {
+        event.preventDefault();
         showError(itemNameInput, msg, "Item Name must be at least 3 characters long.");
         return false;
     }
 
     if (category === "") {
+        event.preventDefault();
         showError(categoryInput, msg, "Please select an item category.");
         return false;
     }
 
     if (desc.length < 3 || desc.length > 200) {
+        event.preventDefault();
         showError(descInput, msg, "Description must be between 3 and 200 characters.");
         return false;
     }
 
     if (location === "") {
+        event.preventDefault();
         showError(locationInput, msg, "Please select the last seen campus location.");
         return false;
     }
 
     if (dateVal === "") {
+        event.preventDefault();
         showError(dateInput, msg, "Please select the date when the item was lost.");
         return false;
     }
-    let todayStr = new Date().toISOString().split("T")[0];
+
+    let todayStr = getLocalTodayString();
     if (dateVal > todayStr) {
+        event.preventDefault();
         showError(dateInput, msg, "Loss date cannot be in the future.");
         return false;
     }
 
     if (timeVal === "") {
+        event.preventDefault();
         showError(timeInput, msg, "Please enter the approximate time of loss.");
         return false;
     }
 
-    let uploadedFileName = "No image attached";
     if (imageInput.files && imageInput.files.length > 0) {
         let file = imageInput.files[0];
         let lowerName = file.name.toLowerCase();
@@ -71,43 +84,24 @@ function validateLostForm(event) {
             lowerName.endsWith(".png");
 
         if (!validImage) {
+            event.preventDefault();
             showError(imageInput, msg, "Only JPG or PNG image formats are supported.");
             return false;
         }
         if (file.size > 5 * 1024 * 1024) {
+            event.preventDefault();
             showError(imageInput, msg, "Image file size must not exceed 5 MB.");
             return false;
         }
-        uploadedFileName = file.name;
     }
 
-    let newReport = {
-        reportId: "LST-" + (3001 + lostReports.length),
-        itemName: itemName,
-        category: category,
-        location: location,
-        dateTime: dateVal + " at " + timeVal,
-        image: uploadedFileName,
-        status: "Active Search"
-    };
-
-    lostReports.push(newReport);
-
-    msg.style.color = "#137333";
-    msg.innerText =
-        "Lost property report submitted! Reference ID: " +
-        newReport.reportId +
-        " (" + itemName + ").";
-
-    renderLostReportsTable();
-
-    document.getElementById("lost_property_form").reset();
-    let counter = document.getElementById("desc_char_count");
-    if (counter) {
-        counter.innerText = "0 / 200 characters";
+    let submitBtn = document.getElementById("btn_submit_lost");
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Submitting...";
     }
 
-    return false;
+    return true;
 }
 
 function showError(inputEl, msgEl, errorText) {
@@ -138,16 +132,18 @@ function setupDescriptionCounter() {
     counter.style.fontSize = "11px";
     counter.style.color = "#64748b";
     counter.style.marginTop = "4px";
-    counter.innerText = "0 / 200 characters";
     descInput.parentNode.insertBefore(counter, descInput.nextSibling);
 
-    descInput.addEventListener("input", function () {
+    function updateCounter() {
         let len = descInput.value.length;
         counter.innerText = len + " / 200 characters";
         if (len >= 3) {
             descInput.style.borderColor = "#cbd5e1";
         }
-    });
+    }
+
+    updateCounter();
+    descInput.addEventListener("input", updateCounter);
 }
 
 function setupFormResetHandler() {
@@ -168,11 +164,11 @@ function setupFormResetHandler() {
 }
 
 function validateSearch(event) {
-    event.preventDefault();
     let searchInput = document.getElementById("search");
     let query = searchInput ? searchInput.value.trim() : "";
 
     if (query === "") {
+        event.preventDefault();
         alert("Please enter a keyword to search lost or found items.");
         if (searchInput) {
             searchInput.style.borderColor = "#d93025";
@@ -182,78 +178,5 @@ function validateSearch(event) {
     }
 
     searchInput.style.borderColor = "#cbd5e1";
-    window.location.href = "../../controller/student/itemsBrowseController.php?q=" + encodeURIComponent(query);
-    return false;
-}
-
-function renderLostReportsTable() {
-    let mainBody = document.getElementById("main_body");
-    let container = document.getElementById("lost_log_container");
-
-    if (!container) {
-        container = document.createElement("div");
-        container.id = "lost_log_container";
-        container.style.maxWidth = "680px";
-        container.style.margin = "28px auto 0 auto";
-        container.style.backgroundColor = "#ffffff";
-        container.style.border = "1px solid #e2e8f0";
-        container.style.borderRadius = "12px";
-        container.style.padding = "24px";
-        container.style.boxShadow = "0 4px 16px rgba(0, 0, 0, 0.05)";
-        mainBody.appendChild(container);
-    }
-
-    container.innerHTML = "";
-
-    let heading = document.createElement("h3");
-    heading.innerText = "Submitted Lost Property Reports (Session Summary)";
-    heading.style.fontSize = "16px";
-    heading.style.color = "#0f172a";
-    heading.style.marginBottom = "12px";
-    container.appendChild(heading);
-
-    let table = document.createElement("table");
-    table.style.width = "100%";
-    table.style.borderCollapse = "collapse";
-    table.style.fontSize = "13px";
-
-    let headRow = document.createElement("tr");
-    let headers = ["Report ID", "Item Name", "Category", "Last Seen", "Loss Date/Time", "Status"];
-
-    for (let h of headers) {
-        let th = document.createElement("th");
-        th.innerText = h;
-        th.style.backgroundColor = "#f1f5f9";
-        th.style.color = "#1e293b";
-        th.style.padding = "9px 10px";
-        th.style.textAlign = "left";
-        th.style.border = "1px solid #cbd5e1";
-        headRow.appendChild(th);
-    }
-    table.appendChild(headRow);
-
-    for (let item of lostReports) {
-        let tr = document.createElement("tr");
-        let values = [
-            item.reportId,
-            item.itemName,
-            item.category,
-            item.location,
-            item.dateTime,
-            item.status
-        ];
-
-        for (let val of values) {
-            let td = document.createElement("td");
-            td.innerText = val;
-            td.style.padding = "9px 10px";
-            td.style.border = "1px solid #e2e8f0";
-            td.style.color = "#334155";
-            tr.appendChild(td);
-        }
-
-        table.appendChild(tr);
-    }
-
-    container.appendChild(table);
+    return true;
 }

@@ -1,17 +1,29 @@
 <?php
-if (!isset($user)) {
+if (!isset($user) || !isset($categories) || !isset($locations)) {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
     require_once __DIR__ . '/../../model/student/ReportFoundModel.php';
-    $model = new ReportFoundModel();
-    $user = $model->getUserInfo();
-    $serverMsg = "";
-    $serverMsgColor = "#d93025";
-    $oldItemName = "";
-    $oldCategory = "";
-    $oldDesc = "";
-    $oldLocation = "";
-    $oldCustody = "";
-    $oldDate = "";
-    $oldTime = "";
+    $model         = new ReportFoundModel();
+    $sessionUserId = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+    $sessionEmail  = isset($_SESSION['user_email']) ? (string)$_SESSION['user_email'] : null;
+
+    $user           = $model->getUserInfo($sessionUserId, $sessionEmail);
+    $categories     = $model->getActiveCategories();
+    $locations      = $model->getActiveLocations();
+    $serverMsg      = '';
+    $serverMsgColor = '#d93025';
+    $oldItemName    = '';
+    $oldCategory    = '';
+    $oldDesc        = '';
+    $oldLocation    = '';
+    $oldCustody     = '';
+    $oldDate        = '';
+    $oldTime        = '';
+}
+
+function e($value): string {
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 }
 ?>
 <!DOCTYPE html>
@@ -36,8 +48,8 @@ if (!isset($user)) {
 
             <nav id="header_navigation">
                 <ul>
-                    <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/dashboardController.php">Notifications(<?php echo $user['notificationCount']; ?>)</a></li>
-                    <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/profileController.php"><?php echo $user['userName']; ?> (<?php echo $user['userRole']; ?>)</a></li>
+                    <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/dashboardController.php">Notifications(<?php echo e($user['notificationCount']); ?>)</a></li>
+                    <li><a href="/CampusLostAndFound/ProjectFinal/controller/student/profileController.php"><?php echo e($user['userName']); ?> (<?php echo e($user['userRole']); ?>)</a></li>
                     <li><a href="/CampusLostAndFound/ProjectFinal/view/login.php">Logout</a></li>
                 </ul>
             </nav>
@@ -74,55 +86,43 @@ if (!isset($user)) {
                         <div id="lostProperty">
                             <label for="item_name">Item Name: </label>
                             <br>
-                            <input type="text" id="item_name" name="item_name" value="<?php echo $oldItemName; ?>" placeholder="e.g., Casio FX-991EX Calculator, Navy Blue Backpack" required>
+                            <input type="text" id="item_name" name="item_name" value="<?php echo e($oldItemName); ?>" placeholder="e.g., Casio FX-991EX Calculator, Navy Blue Backpack" required>
                             <br><br>
                             <label for="catagory">Catagory</label>
                             <br>
                             <select name="catagory" id="catagory" required>
-                                <option value="" <?php if ($oldCategory === "") echo "selected"; ?>>-- Select a Category --</option>
-                                <option value="Electronics" <?php if ($oldCategory === "Electronics") echo "selected"; ?>>Electronics (Laptops, Phones, Chargers, Calculators)</option>
-                                <option value="Bags & Wallets" <?php if ($oldCategory === "Bags & Wallets") echo "selected"; ?>>Bags &amp; Wallets (Backpacks, Purses)</option>
-                                <option value="Documents & IDs" <?php if ($oldCategory === "Documents & IDs") echo "selected"; ?>>Documents &amp; Student/Faculty IDs</option>
-                                <option value="Books & Stationery" <?php if ($oldCategory === "Books & Stationery") echo "selected"; ?>>Books, Notebooks &amp; Stationery</option>
-                                <option value="Clothing & Accessories" <?php if ($oldCategory === "Clothing & Accessories") echo "selected"; ?>>Clothing &amp; Accessories (Watches, Glasses)</option>
-                                <option value="Keys" <?php if ($oldCategory === "Keys") echo "selected"; ?>>Keys &amp; Locker Access Tokens</option>
-                                <option value="Other" <?php if ($oldCategory === "Other") echo "selected"; ?>>Other Personal Possessions</option>
+                                <option value="" <?php if ($oldCategory === '') echo 'selected'; ?>>-- Select a Category --</option>
+                                <?php foreach ($categories as $cat): ?>
+                                    <option value="<?php echo e($cat['category_id']); ?>" <?php if ((string)$oldCategory === (string)$cat['category_id']) echo 'selected'; ?>>
+                                        <?php echo e($cat['category_name']); ?>
+                                    </option>
+                                <?php endforeach; ?>
                             </select>
                             <br><br>
                             <label for="description">Description (Distinct Features): </label>
                             <br>
-                            <textarea id="description" name="description" required minlength="3" maxlength="200" placeholder="Mention color, brand, exterior physical condition (keep unique stickers or passwords confidential to test claimant ownership)..."><?php echo $oldDesc; ?></textarea>
+                            <textarea id="description" name="description" required minlength="3" maxlength="200" placeholder="Mention color, brand, exterior physical condition (keep unique stickers or passwords confidential to test claimant ownership)..."><?php echo e($oldDesc); ?></textarea>
                             <br>
                             <h6>Do not disclose private serial numbers or lock screen contents in the public description.</h6>
                             <br> <br>
                             <label for="location">Where Did You Find It?</label>
                             <br>
                             <select id="location" name="found_location" required>
-                                <option value="" <?php if ($oldLocation === "") echo "selected"; ?>>-- Select Campus Location --</option>
-                                <option value="Annex 1" <?php if ($oldLocation === "Annex 1") echo "selected"; ?>>Annex 1</option>
-                                <option value="Annex 2" <?php if ($oldLocation === "Annex 2") echo "selected"; ?>>Annex 2</option>
-                                <option value="Annex 3" <?php if ($oldLocation === "Annex 3") echo "selected"; ?>>Annex 3</option>
-                                <option value="Annex 4" <?php if ($oldLocation === "Annex 4") echo "selected"; ?>>Annex 4</option>
-                                <option value="Annex 5" <?php if ($oldLocation === "Annex 5") echo "selected"; ?>>Annex 5</option>
-                                <option value="Annex 6" <?php if ($oldLocation === "Annex 6") echo "selected"; ?>>Annex 6</option>
-                                <option value="Annex 7" <?php if ($oldLocation === "Annex 7") echo "selected"; ?>>Annex 7</option>
-                                <option value="Annex 8" <?php if ($oldLocation === "Annex 8") echo "selected"; ?>>Annex 8</option>
-                                <option value="Annex 9" <?php if ($oldLocation === "Annex 9") echo "selected"; ?>>Annex 9</option>
-                                <option value="Library" <?php if ($oldLocation === "Library") echo "selected"; ?>>Central Library </option>
-                                <option value="Cafeteria" <?php if ($oldLocation === "Cafeteria") echo "selected"; ?>>Campus Main Cafeteria</option>
-                                <option value="Sports Field" <?php if ($oldLocation === "Sports Field") echo "selected"; ?>>Football Field</option>
-                                <option value="Basement Parking" <?php if ($oldLocation === "Basement Parking") echo "selected"; ?>>Basement Parking Area</option>
-                                <option value="Building C" <?php if ($oldLocation === "Building C") echo "selected"; ?>>Building C </option>
-                                <option value="Building D" <?php if ($oldLocation === "Building D") echo "selected"; ?>>Building D (Classrooms &amp; Security Desk)</option>
+                                <option value="" <?php if ($oldLocation === '') echo 'selected'; ?>>-- Select Campus Location --</option>
+                                <?php foreach ($locations as $loc): ?>
+                                    <option value="<?php echo e($loc['location_id']); ?>" <?php if ((string)$oldLocation === (string)$loc['location_id']) echo 'selected'; ?>>
+                                        <?php echo e($loc['location_name']); ?>
+                                    </option>
+                                <?php endforeach; ?>
                             </select>
                             <br><br>
                             <label for="custody">Current Item Custody:</label>
                             <br>
                             <select id="custody" name="custody_status" required>
-                                <option value="" <?php if ($oldCustody === "") echo "selected"; ?>>-- Select Custody Location --</option>
-                                <option value="Security Desk" <?php if ($oldCustody === "Security Desk") echo "selected"; ?>>Handed over to Security Desk (Building D)</option>
-                                <option value="Department Office" <?php if ($oldCustody === "Department Office") echo "selected"; ?>>Handed over to Faculty/Department Office</option>
-                                <option value="With Finder" <?php if ($oldCustody === "With Finder") echo "selected"; ?>>With me (Temporary custody until owner contacts)</option>
+                                <option value="" <?php if ($oldCustody === '') echo 'selected'; ?>>-- Select Custody Location --</option>
+                                <option value="Security Desk" <?php if ($oldCustody === 'Security Desk') echo 'selected'; ?>>Handed over to Security Desk (Building D)</option>
+                                <option value="Department Office" <?php if ($oldCustody === 'Department Office') echo 'selected'; ?>>Handed over to Faculty/Department Office</option>
+                                <option value="With Finder" <?php if ($oldCustody === 'With Finder') echo 'selected'; ?>>With me (Temporary custody until owner contacts)</option>
                             </select>
                         </div>
                         <br><br>
@@ -130,12 +130,12 @@ if (!isset($user)) {
                             <div>
                                 <label for="date">Found date:</label>
                                 <br>
-                                <input type="date" name="date" id="date" value="<?php echo $oldDate; ?>" required>
+                                <input type="date" name="date" id="date" value="<?php echo e($oldDate); ?>" max="<?php echo date('Y-m-d'); ?>" required>
                             </div>
                             <div>
                                 <label for="Time">Found Time:</label>
                                 <br>
-                                <input type="time" name="Time" id="Time" value="<?php echo $oldTime; ?>" required>
+                                <input type="time" name="Time" id="Time" value="<?php echo e($oldTime); ?>" required>
                             </div>
                         </div>
                         <br><br>
@@ -147,10 +147,10 @@ if (!isset($user)) {
                             </div>
                         </div>
 
-                        <p id="msg" style="font-weight: bold; margin-top: 14px; color: <?php echo $serverMsgColor; ?>;"><?php echo $serverMsg; ?></p>
+                        <p id="msg" style="font-weight: bold; margin-top: 14px; color: <?php echo e($serverMsgColor); ?>;"><?php echo e($serverMsg); ?></p>
 
                         <div id="fbutton">
-                            <button type="submit">Submit</button>
+                            <button type="submit" id="btn_submit_found">Submit</button>
                             <button type="reset">Reset</button>
                         </div>
                     </form>

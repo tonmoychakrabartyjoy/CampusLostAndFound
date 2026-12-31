@@ -3,6 +3,14 @@ window.onload = function () {
     setupFormResetHandler();
 };
 
+function getLocalTodayString() {
+    let now   = new Date();
+    let year  = now.getFullYear();
+    let month = String(now.getMonth() + 1).padStart(2, "0");
+    let day   = String(now.getDate()).padStart(2, "0");
+    return year + "-" + month + "-" + day;
+}
+
 function validateFoundForm(event) {
     resetFieldBorders();
 
@@ -24,6 +32,7 @@ function validateFoundForm(event) {
     let timeVal  = timeInput.value;
 
     let msg = document.getElementById("msg");
+    msg.innerText = "";
 
     if (itemName.length < 3) {
         event.preventDefault();
@@ -60,7 +69,8 @@ function validateFoundForm(event) {
         showError(dateInput, msg, "Please select the date when the item was found.");
         return false;
     }
-    let todayStr = new Date().toISOString().split("T")[0];
+
+    let todayStr = getLocalTodayString();
     if (dateVal > todayStr) {
         event.preventDefault();
         showError(dateInput, msg, "Found date cannot be in the future.");
@@ -91,6 +101,12 @@ function validateFoundForm(event) {
             showError(imageInput, msg, "Image file size must not exceed 5 MB.");
             return false;
         }
+    }
+
+    let submitBtn = document.getElementById("btn_submit_found");
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerText = "Submitting...";
     }
 
     return true;
@@ -124,16 +140,18 @@ function setupDescriptionCounter() {
     counter.style.fontSize = "11px";
     counter.style.color = "#64748b";
     counter.style.marginTop = "4px";
-    counter.innerText = "0 / 200 characters";
     descInput.parentNode.insertBefore(counter, descInput.nextSibling);
 
-    descInput.addEventListener("input", function () {
+    function updateCounter() {
         let len = descInput.value.length;
         counter.innerText = len + " / 200 characters";
         if (len >= 3) {
             descInput.style.borderColor = "#cbd5e1";
         }
-    });
+    }
+
+    updateCounter();
+    descInput.addEventListener("input", updateCounter);
 }
 
 function setupFormResetHandler() {
@@ -154,11 +172,11 @@ function setupFormResetHandler() {
 }
 
 function validateSearch(event) {
-    event.preventDefault();
     let searchInput = document.getElementById("search");
     let query = searchInput ? searchInput.value.trim() : "";
 
     if (query === "") {
+        event.preventDefault();
         alert("Please enter a keyword to search lost or found items.");
         if (searchInput) {
             searchInput.style.borderColor = "#d93025";
@@ -168,6 +186,5 @@ function validateSearch(event) {
     }
 
     searchInput.style.borderColor = "#cbd5e1";
-    window.location.href = "/CampusLostAndFound/ProjectFinal/controller/student/itemsBrowseController.php?q=" + encodeURIComponent(query);
-    return false;
+    return true;
 }
