@@ -8,6 +8,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $password = $_POST["password"] ?? "";
     $selectedRole = $_POST["role"] ?? "";
 
+<<<<<<< Updated upstream
     if (isset($users[$username]) &&
         password_verify($password, $users[$username]["password"]) &&
         $selectedRole === $users[$username]["role"]) {
@@ -30,6 +31,20 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         header("Location: /CampusLostAndFound/ProjectFinal/Controller/Login/indexController.php");
         exit();
+=======
+function getDashboardUrlByRole(string $role): string {
+    switch (strtolower($role)) {
+        case 'student':
+            return '/CampusLostAndFound/ProjectFinal/controller/student/dashboardController.php';
+        case 'staff':
+            return '/CampusLostAndFound/teacher/faculty_dashboard.html';
+        case 'security':
+            return '/CampusLostAndFound/ProjectFinal/Controller/Security/securityDashboardController.php';
+        case 'admin':
+            return '/CampusLostAndFound/ProjectFinal/Controller/Admin/adminDashboardController.php';
+        default:
+            return '/CampusLostAndFound/ProjectFinal/Controller/Login/loginController.php';
+>>>>>>> Stashed changes
     }
 
     header("Location: /CampusLostAndFound/login/login.php?error=1");

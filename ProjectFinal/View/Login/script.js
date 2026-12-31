@@ -67,16 +67,12 @@ var registerForm = document.getElementById("register-form");
 
 if (registerForm) {
     registerForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-
         var password = document.getElementById("register-password").value;
         var confirmPassword = document.getElementById("confirm-password").value;
 
         if (password !== confirmPassword) {
+            event.preventDefault();
             alert("Password and Confirm Password do not match.");
-        } else {
-            alert("Registration form is valid. Saving a real account requires a backend.");
-            registerForm.reset();
         }
     });
 }

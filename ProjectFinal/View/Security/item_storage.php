@@ -1,5 +1,8 @@
 <?php
-require_once(__DIR__ . "/../../Middleware/securityAuth.php");
+if (!isset($inventory) || !isset($activityLog) || !isset($csrfToken)) {
+    header('Location: /CampusLostAndFound/ProjectFinal/Controller/Security/itemStorageController.php');
+    exit();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -8,7 +11,6 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Storage &amp; Handover Log | Campus Lost &amp; Found</title>
     <link rel="stylesheet" href="/CampusLostAndFound/ProjectFinal/View/Security/style.css">
-
 <script src="/CampusLostAndFound/ProjectFinal/View/Security/script.js" defer></script>
 </head>
 <body>
@@ -16,7 +18,6 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
         <h1>Campus Lost &amp; Found</h1>
         <p>Security Officer Portal</p>
     </header>
-
     <div class="layout">
         <aside>
             <h2>Navigation</h2>
@@ -54,12 +55,12 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
                             for ($i = 0; $i < count($inventory); $i++) {
                             ?>
                             <tr>
-                                <td><?php echo $inventory[$i]['item_id']; ?></td>
-                                <td><?php echo $inventory[$i]['item_name']; ?></td>
-                                <td><?php echo $inventory[$i]['found_location']; ?></td>
-                                <td class="locker-value"><?php echo $inventory[$i]['locker_id']; ?></td>
-                                <td class="storage-status"><?php echo $inventory[$i]['storage_status']; ?></td>
-                                <td class="updated-date"><?php echo $inventory[$i]['last_updated']; ?></td>
+                                <td><?php echo htmlspecialchars((string)$inventory[$i]['item_id'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td><?php echo htmlspecialchars((string)$inventory[$i]['item_name'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td><?php echo htmlspecialchars((string)$inventory[$i]['found_location'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td class="locker-value"><?php echo htmlspecialchars((string)$inventory[$i]['locker_id'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td class="storage-status"><?php echo htmlspecialchars((string)$inventory[$i]['storage_status'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td class="updated-date"><?php echo htmlspecialchars((string)$inventory[$i]['last_updated'], ENT_QUOTES, 'UTF-8'); ?></td>
                             </tr>
                             <?php
                             }
@@ -68,10 +69,10 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
                     </table>
                 </div>
             </section>
-
             <section aria-labelledby="locker-heading">
                 <h3 id="locker-heading">Assign or Relocate Locker</h3>
                 <form id="locker-form" action="itemStorageController.php" method="post" novalidate>
+                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
     <input type="hidden" name="action" value="assign_locker">  
                 <p>
                         <label for="storage-item-id">Item ID</label>
@@ -88,10 +89,10 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
                     <button type="submit">Assign / Relocate Locker</button>
                 </form>
             </section>
-
             <section aria-labelledby="handover-heading">
                 <h3 id="handover-heading">Record Item Handover</h3>
                 <form id="handover-form" action="itemStorageController.php" method="post" enctype="multipart/form-data" novalidate>
+                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                     <input type="hidden" name="action" value="record_handover">
                     <input type="hidden" id="signature-name" name="signature_name" value="">
                     <input type="hidden" id="signature-valid" name="signature_valid" value="">
@@ -126,10 +127,10 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
                     <button type="submit">Save Handover Record</button>
                 </form>
             </section>
-
             <section aria-labelledby="disposal-heading">
                 <h3 id="disposal-heading">Write Off / Dispose Item</h3>
 <form id="disposal-form" action="itemStorageController.php" method="post" novalidate>
+                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
     <input type="hidden" name="action" value="record_disposal">                    <p>
                         <label for="disposal-item-id">Item ID</label>
                         <input type="text" id="disposal-item-id" name="item_id" placeholder="Enter item ID" required>
@@ -150,10 +151,10 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
                     <button type="submit" class="danger-button">Record Disposal</button>
                 </form>
             </section>
-
             <section aria-labelledby="void-heading">
                 <h3 id="void-heading">Void Erroneous Dispatch Slip</h3>
 <form id="void-slip-form" action="itemStorageController.php" method="post" novalidate>
+                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
     <input type="hidden" name="action" value="void_slip">
                 <p>
                         <label for="dispatch-slip-id">Dispatch slip ID</label>
@@ -166,7 +167,6 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
                     <button type="submit" class="danger-button">Void Dispatch Slip</button>
                 </form>
             </section>
-
             <section aria-labelledby="handover-log-heading">
                 <h3 id="handover-log-heading">Handover &amp; Storage Activity Log</h3>
                 <div class="table-container">
@@ -187,12 +187,12 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
                             for ($i = 0; $i < count($activityLog); $i++) {
                             ?>
                             <tr>
-                                <td><?php echo $activityLog[$i]['record_id']; ?></td>
-                                <td><?php echo $activityLog[$i]['item_id']; ?></td>
-                                <td><?php echo $activityLog[$i]['activity']; ?></td>
-                                <td><?php echo $activityLog[$i]['details']; ?></td>
-                                <td><?php echo $activityLog[$i]['date']; ?></td>
-                                <td><?php echo $activityLog[$i]['recorded_by']; ?></td>
+                                <td><?php echo htmlspecialchars((string)$activityLog[$i]['record_id'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td><?php echo htmlspecialchars((string)$activityLog[$i]['item_id'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td><?php echo htmlspecialchars((string)$activityLog[$i]['activity'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td><?php echo htmlspecialchars((string)$activityLog[$i]['details'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td><?php echo htmlspecialchars((string)$activityLog[$i]['date'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td><?php echo htmlspecialchars((string)$activityLog[$i]['recorded_by'], ENT_QUOTES, 'UTF-8'); ?></td>
                             </tr>
                             <?php
                             }
@@ -203,14 +203,12 @@ require_once(__DIR__ . "/../../Middleware/securityAuth.php");
             </section>
         </main>
     </div>
-
     <footer>
         <p>&copy; 2026 Campus Lost and Found Platform | AIUB</p>
     </footer>
-
     <?php
     if ($message !== "") {
-        echo "<script>alert('" . $message . "');</script>";
+        echo "<script>alert(" . json_encode($message, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) . ");</script>";
     }
     ?>
 </body>

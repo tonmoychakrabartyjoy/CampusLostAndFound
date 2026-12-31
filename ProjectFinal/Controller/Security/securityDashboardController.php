@@ -1,68 +1,96 @@
 <?php
-require_once(__DIR__ . "/../../Middleware/securityAuth.php");
-require_once(__DIR__ . "/../../Model/Security/SecurityModel.php");
+
+session_start();
+
+if (!isset($_SESSION['user_id']) || !isset($_SESSION['role']) || $_SESSION['role'] !== 'security') {
+    header('Location: /CampusLostAndFound/ProjectFinal/Controller/Login/loginController.php');
+    exit();
+}
+
+if (!isset($_SESSION['security_csrf'])) {
+    $_SESSION['security_csrf'] = bin2hex(random_bytes(32));
+}
+
+require_once __DIR__ . '/../../Model/Security/SecurityModel.php';
+
 $securityModelObj = new SecurityModel();
+$officerId = (int)$_SESSION['user_id'];
 
-if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $action = $_POST['action'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['security_csrf'], (string)$_POST['csrf_token'])) {
+        $_SESSION['security_message'] = 'Invalid form request. Please try again.';
+    } else {
+        $action = isset($_POST['action']) ? (string)$_POST['action'] : '';
 
-    if ($action === "save_review") {
-        $reportId = trim($_POST['report_id']);
-        $note = $_POST['review_note'];
+        try {
+            if ($action === 'save_review') {
+                $reportId = trim((string)($_POST['report_id'] ?? ''));
+                $note = trim((string)($_POST['review_note'] ?? ''));
 
-        if ($reportId === "") {
-            $_SESSION['security_message'] = "Please enter a report ID.";
-        } else {
-            $securityModelObj->saveReportReview($reportId, $note);
-            $_SESSION['security_message'] = "Review note saved for this demonstration.";
-        }
-    } else if ($action === "accept_report") {
-        $reportId = $_POST['report_id'];
-        $securityModelObj->updateReportStatus($reportId, "Accepted");
-        $_SESSION['security_message'] = "Report accepted for further processing.";
-    } else if ($action === "dismiss_report") {
-        $reportId = $_POST['report_id'];
-        $securityModelObj->updateReportStatus($reportId, "Dismissed");
-        $_SESSION['security_message'] = "Report dismissed.";
-    } else if ($action === "update_claim_row") {
-        $claimId = $_POST['claim_id'];
-        $decision = $_POST['decision'];
+                if ($reportId === '') {
+                    $_SESSION['security_message'] = 'Please enter a report ID.';
+                } else if ($securityModelObj->saveReportReview($reportId, $note, $officerId)) {
+                    $_SESSION['security_message'] = 'Review note saved successfully.';
+                } else {
+                    $_SESSION['security_message'] = 'Report ID was not found.';
+                }
+            } else if ($action === 'accept_report') {
+                $reportId = trim((string)($_POST['report_id'] ?? ''));
+                if ($securityModelObj->updateReportStatus($reportId, 'Approved', $officerId)) {
+                    $_SESSION['security_message'] = 'Report approved successfully.';
+                } else {
+                    $_SESSION['security_message'] = 'Report could not be approved.';
+                }
+            } else if ($action === 'dismiss_report') {
+                $reportId = trim((string)($_POST['report_id'] ?? ''));
+                if ($securityModelObj->updateReportStatus($reportId, 'Rejected', $officerId)) {
+                    $_SESSION['security_message'] = 'Report rejected successfully.';
+                } else {
+                    $_SESSION['security_message'] = 'Report could not be rejected.';
+                }
+            } else if ($action === 'update_claim_row' || $action === 'claim_review') {
+                $claimId = trim((string)($_POST['claim_id'] ?? ''));
+                $status = $action === 'update_claim_row'
+                    ? (string)($_POST['decision'] ?? '')
+                    : (string)($_POST['claim_status'] ?? '');
+                $note = $action === 'update_claim_row'
+                    ? ''
+                    : trim((string)($_POST['claim_note'] ?? ''));
 
-        if ($decision === "") {
-            $_SESSION['security_message'] = "Please select a claim decision.";
-        } else {
-            $securityModelObj->updateClaimStatus($claimId, $decision);
-            $_SESSION['security_message'] = "Claim status updated to " . $decision . ".";
-        }
-    } else if ($action === "dismiss_claim") {
-        $claimId = $_POST['claim_id'];
-        $securityModelObj->updateClaimStatus($claimId, "Rejected");
-        $_SESSION['security_message'] = "Claim dismissed.";
-    } else if ($action === "claim_review") {
-        $claimId = trim($_POST['claim_id']);
-        $status = $_POST['claim_status'];
-        $note = $_POST['claim_note'];
-
-        if ($claimId === "" || $status === "" || trim($note) === "") {
-            $_SESSION['security_message'] = "Please enter a claim ID, select a status and write an officer note.";
-        } else {
-            $securityModelObj->updateClaimStatus($claimId, $status, $note);
-            $_SESSION['security_message'] = "Claim status updated to " . $status . " for " . $claimId . ".";
+                if ($claimId === '' || !in_array($status, ['Approved', 'Rejected', 'Need Proof'], true)) {
+                    $_SESSION['security_message'] = 'Please enter a claim ID and select a valid decision.';
+                } else if ($securityModelObj->updateClaimStatus($claimId, $status, $note, $officerId)) {
+                    $_SESSION['security_message'] = 'Claim status updated to ' . $status . '.';
+                } else {
+                    $_SESSION['security_message'] = 'Claim could not be updated. Check the claim ID.';
+                }
+            } else if ($action === 'dismiss_claim') {
+                $claimId = trim((string)($_POST['claim_id'] ?? ''));
+                if ($securityModelObj->updateClaimStatus($claimId, 'Rejected', 'Claim dismissed by Security Officer.', $officerId)) {
+                    $_SESSION['security_message'] = 'Claim rejected successfully.';
+                } else {
+                    $_SESSION['security_message'] = 'Claim could not be rejected.';
+                }
+            }
+        } catch (PDOException $e) {
+            $_SESSION['security_message'] = 'A database error occurred while processing the request.';
         }
     }
 
-    //header("Location: ../controller/securityDashboardController.php");
-    header("Location: securityDashboardController.php");
+    header('Location: securityDashboardController.php');
     exit();
 }
 
 $reports = $securityModelObj->getReports();
 $claims = $securityModelObj->getClaims();
+$csrfToken = $_SESSION['security_csrf'];
 
-$message = "";
+$message = '';
 if (isset($_SESSION['security_message'])) {
     $message = $_SESSION['security_message'];
-    $_SESSION['security_message'] = "";
+    unset($_SESSION['security_message']);
 }
 
-require_once(__DIR__ . "/../../View/Security/security_dashboard.php");
+require_once __DIR__ . '/../../View/Security/security_dashboard.php';
+
+?>

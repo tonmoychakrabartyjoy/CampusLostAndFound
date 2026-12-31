@@ -3,16 +3,12 @@ var passwordForm = document.getElementById("password-form");
 
 if (passwordForm) {
     passwordForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-
         var newPassword = document.getElementById("new-password").value;
         var confirmPassword = document.getElementById("confirm-password").value;
 
         if (newPassword !== confirmPassword) {
+            event.preventDefault();
             alert("New password and confirm password do not match.");
-        } else {
-            alert("Password form validated. A real password change requires a backend.");
-            passwordForm.reset();
         }
     });
 }
@@ -21,9 +17,8 @@ if (passwordForm) {
 var notificationForm = document.getElementById("notification-form");
 
 if (notificationForm) {
-    notificationForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-        alert("Notification settings saved for this demonstration.");
+    notificationForm.addEventListener("submit", function () {
+        // Notification preferences are saved by profileController.php.
     });
 }
 

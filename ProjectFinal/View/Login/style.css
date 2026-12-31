@@ -177,4 +177,19 @@ footer {
     .category-list {
         flex-direction: column;
     }
+<<<<<<< Updated upstream
 }
+=======
+}
+
+/* Form validation messages */
+.error-message {
+    color: #b42318;
+    font-weight: bold;
+}
+
+.success-message {
+    color: #137333;
+    font-weight: bold;
+}
+>>>>>>> Stashed changes
