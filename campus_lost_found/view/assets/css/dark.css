@@ -1,0 +1,6 @@
+body, .main-content { background-color: #0b1220; color: #e2e8f0; }
+header, .footer, .content-card, .metric-card, .item-card, .context-menu { background-color: #1e293b; border-color: #334155; }
+.page-header h2, .content-card h3, .metric-card .metric-value, .form-group label, .user-nav ul li a, .context-menu button, .item-meta span, .item-description, .catalog-stats strong { color: #f1f5f9; }
+.admin-table th { background-color: #334155; color: #f1f5f9; }
+.admin-table tr:hover { background-color: #273449; }
+input, select { background-color: #0f172a !important; color: #f1f5f9; }
